@@ -12,6 +12,7 @@ if (isQuery) {
 
 // Prefer
 if (!isQuery) return false
+
 return build(node)
 ```
 
@@ -46,4 +47,17 @@ if (blocked) enabled = false
 
 // Prefer
 const enabled = !blocked
+```
+
+Put a blank line before a `return` that follows another statement.
+
+```ts
+// Avoid
+const config = await readConfig(path)
+return validate(config)
+
+// Prefer
+const config = await readConfig(path)
+
+return validate(config)
 ```

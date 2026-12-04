@@ -12,6 +12,7 @@ export default () => {
 // Prefer
 export function useAgentLimits() {
   const limitReached = computed(() => usage.value.length >= limit.value)
+
   return { limitReached }
 }
 ```

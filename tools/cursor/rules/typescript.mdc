@@ -28,6 +28,7 @@ Pairs: `examples/typescript/control-flow.md`
 - A ternary is the only inline conditional, one level deep. Extract a helper for anything
   nested.
 - Compute a `const` once instead of reassigning a `let`.
+- Put a blank line before a `return` that follows another statement.
 
 ## Types
 

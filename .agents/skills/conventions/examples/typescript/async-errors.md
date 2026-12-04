@@ -8,6 +8,7 @@ return readConfig(path).then((config) => validate(config))
 
 // Prefer
 const config = await readConfig(path)
+
 return validate(config)
 ```
 
