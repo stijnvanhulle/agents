@@ -32,7 +32,8 @@ voice reference: fix its tells in your own text before you send it.
 ## Labels
 
 A label is a bold word at the start of a line, with its content on the same line or in a list
-under it. Use the same labels in the same order every time, so the reader knows where to look:
+under it. Leave a blank line between two label lines, since markdown joins adjacent lines into
+one paragraph. Use the same labels in the same order every time, so the reader knows where to look:
 
 | Label | Holds |
 | --- | --- |
@@ -58,6 +59,7 @@ src/
 + return withNullable(schemas[ref.name], ref)
 
 **Check** `pnpm test --filter @kubb/plugin-zod`
+
 > **Not checked** OpenAPI 3.1 `type: [x, "null"]`
 
 **Next** Push `fix/zod-nullable-ref` and open the PR.
@@ -71,7 +73,7 @@ to earn its place:
 - No paragraph between labels. What fits no label becomes a bullet under the nearest one, or
   goes.
 - A label holds one line of at most 15 words, or bullets of at most 12 words each.
-- At most 60 words of prose in a reply, outside bullets, visuals, and code.
+- At most 60 words of prose in a reply, outside bullets, visuals, and code. Label lines count.
 - Leave out how you got there: retries, squashed commits, tool trouble, and what a hook said.
   Keep it only when the reader has to act on it.
 - More than 5 files under `**Changed**`: one line per folder with its count, such as
