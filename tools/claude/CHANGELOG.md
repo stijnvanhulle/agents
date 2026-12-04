@@ -1,5 +1,21 @@
 # @stijnvanhulle/claude-plugin
 
+## 2.13.0
+
+### Minor Changes
+
+- [#59](https://github.com/stijnvanhulle/agents/pull/59) [`12c2c66`](https://github.com/stijnvanhulle/agents/commit/12c2c66a1899d9d535187caafe243f0e7fe72206) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - Make `ask` questions in `review` and `deslop` easier to judge: detail blocks first, plain questions, and options that name the change.
+  
+  - Shows one stacked block per decision before the picker, so it reads on a phone: name, place, problem, why it needs to change, and options.
+  - Writes questions in everyday words, without finding ids or line numbers.
+  - Offers concrete fixes such as `Reword the JSDoc` instead of `Fix`, with the cost of each.
+
+- [#59](https://github.com/stijnvanhulle/agents/pull/59) [`bf3dd9d`](https://github.com/stijnvanhulle/agents/commit/bf3dd9d231d70c245e76f84c720330d17796198c) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - Make the `house` reply style easier to scan: a bold verdict word, fixed labels, text visuals, and the client's own tools.
+  
+  - Opens each reply with a verdict such as `**Fixed.**`, then `**Changed**`, `**Check**`, `**Not checked**`, and `**Next**`.
+  - Draws text visuals from 2 parts up, at most 40 columns wide: flows, file trees, and a `diff` per code change.
+  - Caps prose at 60 words, and uses the picker, the task list, and plan mode before writing them as text.
+
 ## 2.12.1
 
 ### Patch Changes
