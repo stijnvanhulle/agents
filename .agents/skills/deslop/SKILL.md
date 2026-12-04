@@ -43,9 +43,11 @@ implementation behind an interface is a hypothetical seam, not a real one.
 
 A request to review, assess, or explain a diff is audit-only: report and stop, unless the user
 also asked for fixes or already approved them. Otherwise write the findings list in chat (see Output), then, in the same
-reply, follow the `ask` skill with one question per finding, or per group that shares one fix,
-named after the finding (`Unused enabled flag in Studio?`). Every finding gets a question, so
-send a follow-up call when the picker takes fewer questions than there are findings.
+reply, follow the `ask` skill with one question per finding, or per group that shares one fix.
+Ask in plain words (`The enabled flag in Studio is never read. Remove it?`) and offer the
+concrete fixes, such as `Remove the flag` and `Inline it at its one caller`, then `Skip`. Every
+finding gets a question, so send a follow-up call when the picker takes fewer questions than
+there are findings.
 
 ## 4. Apply only what was confirmed
 
@@ -60,6 +62,7 @@ send a follow-up call when the picker takes fewer questions than there are findi
 
 ## Output
 
-A bulleted list, one bullet per finding: `path:line`, the rung or tell, the fix, and `Apply` or
-`Skip` as your recommendation. Never a prose summary. End with one bullet for what you checked
+The `ask` detail blocks, one per finding: the name, `path:line`, the rung or tell, why it
+needs to change, and the options with your recommendation first and in bold. Never a prose summary.
+End with one bullet for what you checked
 and found fine. After applying, one bullet per change and one per skipped finding.

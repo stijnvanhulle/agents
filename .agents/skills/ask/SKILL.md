@@ -21,36 +21,64 @@ Use the first one the session has. Never call a tool that is not available.
 
 Read only the file for the tool you use: those pickers have their own limits.
 
-## 2. Summarize in bullets
+## 2. Show the details
 
-In the same reply as the picker call, and before it, write one bullet per decision: what it
-changes and why. The picker has no room for detail and covers the chat on mobile, so the bullets
-are the only place the user can judge each decision. A prose paragraph or a line such as
-"findings will follow" is not a summary.
+In the same reply, before the picker call, write one block per decision. The picker covers the
+chat on mobile, so the blocks are the only place to judge a decision. Stack them, never in a
+table.
 
-```md
-- `render.tsx:14`: the comment still says "@kubb/ast pin". Reword to "Studio's Kubb pin", since
-  `@kubb/ast` is no longer a direct dependency. Recommend Apply.
-- `render.tsx:31`: `as ApiMeta` repeats the inferred type. Remove the cast. Recommend Apply.
+````md
+**● 1. Hook context JSDoc**
+`src/types.ts:172`
+The JSDoc says the hook gets the `default` output, but it gets the node options before variant
+rules.
+**Why** Plugin authors read the JSDoc and code against the wrong shape.
+
+```diff
+- * The options of the `default` output.
++ * The node options, before variant rules apply.
 ```
+
+- **Reword the JSDoc** (recommended): 2 lines, no behavior change
+- Rename the field to match: 3 files, breaking
+- Comment only
+- Skip
+````
+
+1. Bold line: a mark (`▲` blocking, `●` should fix, `○` nit), the number, and the short name.
+2. Where: `path:line`, the PR, or the setting.
+3. The problem in one sentence: what happens now.
+4. `**Why**` in one sentence: what it costs when it stays. A rule name alone is not a reason.
+5. For a code change, a `diff` of your pick, at most 6 lines: each `-` line with its `+` line
+   under it, whole lines, no unchanged lines.
+6. One bullet per picker option, your pick first and in bold, each with its cost.
 
 ## 3. Shape the questions
 
-- Each question stands alone. Mobile clients hide the chat behind the picker, so name the thing
-  (`Duplicated 402 logic in billing.ts?`) and never point at a number or letter only the chat
-  defines (`Fix 3?`).
-- Offer 2 to 4 real options, likely answer first. Mark the one you think is best `(Recommended)`
-  and give the reason in its description.
-- One question per independent decision, sent together. `AskUserQuestion` takes four per call,
-  so send the rest in a follow-up call rather than dropping any. Merge questions only when their
-  answers settle one decision.
-- Per-item decisions, such as review findings, get one single-select question each, offering
-  `Apply`, `Skip`, or a concrete alternative. Never a bundle such as `All (1-7)`, `None`, or
-  `Apply both`.
-- Allow multiple selection only when several answers can be true, never for per-item decisions.
+```md
+Avoid:  K2: types.ts:172,176 says the hook ctx describes the `default` output, but it holds
+        the node options before variant rules. Correct the JSDoc?
+Prefer: header `types.ts`
+        The JSDoc for the hook context describes the wrong options. How should it be fixed?
+```
+
+- The question stands alone, in everyday words, at most 20 words: the problem, then the ask.
+  No finding ids, line numbers, or pointers into the chat (`Fix 3?`). One problem per question.
+- The file name goes in the picker's short header (`header` in `AskUserQuestion`), not in the
+  question.
+- Offer 2 to 4 real options, your pick first and marked `(Recommended)` with the reason. An
+  option names the change (`Reword the JSDoc`, not `Fix`). Offer both when two fixes are
+  reasonable.
+- Each description says what happens after the pick and its cost: lines or files, and whether
+  behavior changes.
+- Where the picker has a preview per option (`preview` in `AskUserQuestion`), fill it for every
+  option that changes code or output, with that option's `diff` or output.
+- One single-select question per independent decision, sent together. `AskUserQuestion` takes
+  four per call, so send the rest in a follow-up call. Never a bundle such as `All`, `None`, or
+  `Apply both`. Allow multiple selection only when several answers can be true.
 - For an open question, offer likely answers and allow custom input, unless the calling skill
   forbids guessed options.
-- Never put a secret or credential in an option. Ask for it in prose and never echo it.
+- Never put a secret in an option. Ask for it in prose and never echo it.
 
 ## 4. Wait
 
@@ -61,5 +89,5 @@ only the work that does not depend on it. A push or a version bump always waits.
 
 ## Output
 
-The bullets, then the picker. After the answer, one bullet per decision naming the choice, then
-the work it unlocked.
+The detail blocks, then the picker. After the answer, one bullet per decision naming the choice,
+then the work it unlocked.

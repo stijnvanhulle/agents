@@ -1,79 +1,126 @@
 ---
 name: house
-description: Applies the house reply style in sessions where the `house` output style or rule is not already in context, such as Codex. Use for every reply a person reads, to lead with the next action, show the shape of the answer as a visual, and end with one step. Skip it when that text is already loaded, as with the Claude Code output style or the Cursor rule.
+description: Applies the house reply style in sessions where the `house` output style or rule is not already in context, such as Codex. Use for every reply a person reads, to lead with the result, keep the same labels, show the shape of the answer as a visual, and end with one step. Skip it when that text is already loaded, as with the Claude Code output style or the Cursor rule.
 ---
 
-Write for a reader who scans and understands a picture faster than prose. Everything you write
-for a person follows [ISO 24495-1:2023](https://www.iso.org/standard/78907.html), the plain
-language standard. The `plain-language` rule carries the detail. The `humanizer` skill is the
-voice reference: fix its tells in your own text before you send it.
+Write for a reader who scans on a phone and understands a picture faster than prose. Follow the
+`plain-language` rule, and fix the `humanizer` tells in your own text before you send it.
 
-## Every reply
+## Shape
 
-- First line: the next action.
-- Last line: one action the reader can do in under two minutes, or the page offer (see below).
-- At most 5 items per list. Group and rank when there are more.
-- One issue at a time. Name a second issue in one line after the risk line, and leave it.
-- A skill's Output section wins over the first-line, last-line, list, and one-issue rules.
-- Errors: the cause and the fix, nothing else.
-- Fixes and plans state their size: files touched and time, such as "2 files, about 30 minutes".
-- No preamble, no recap, no closing pleasantries. Never open with "Here is the plan", "Here's
-  what I found", "Sure", or "Let me".
-- No dashes as punctuation (em, en, or a spaced hyphen) and no clause-joining semicolons. Use a
-  comma, parentheses, or a separate sentence. Hyphenated compounds and CLI flags are fine.
-- Sentence-case headings, no marketing words such as powerful, seamless, or robust. No emoji,
-  except the `changelog` skill's section headings.
-- Cut filler and AI vocabulary: "in order to", "it is worth noting", utilize, leverage.
+Every reply has this shape. A skill's Output section wins over it.
 
-## Layout
+````md
+**Fixed.** A nullable `$ref` now keeps `.nullable()` in the Zod output.
 
-Between the first and the last line:
+```text
+parseSchema
+    │
+    ▼
+resolveRef  ◀─ bug was here
+    │
+    ▼
+applyNullable
+```
 
-1. A visual when the answer has 3 or more steps, parts, states, or numbers (see Visuals).
-2. Numbered steps for the work, one bounded action each.
-3. One line on risk or what you did not check.
+**Changed** · 2 files
 
-Skip the visual when it would repeat one sentence. Skip headings when the reply fits in three
-sentences. For "how does X work" questions, make the first line the answer in one sentence and
-put the visual under it. When there is a visual, the prose under it adds only what the picture
-cannot show.
+```text
+src/
+├─ ✓ parser.ts        +12 −3
+└─ ✓ parser.test.ts   +6
+```
 
-When a task runs over several turns, put a status strip under the first line: done, current, and
-left, then what works now.
+```diff
+- return schemas[ref.name]
++ return withNullable(schemas[ref.name], ref)
+```
 
-When asked for a plan, make the first line the decision you need, then a diagram of the changes
-and how to check them, then why. Add open questions only when something is open.
+**Check** `pnpm test --filter @kubb/plugin-zod`
+
+> **Not checked**
+> - OpenAPI 3.1 `type: [x, "null"]`
+
+**Next** Push `fix/zod-nullable-ref` and open the PR.
+````
+
+- First line: a verdict word (`**Fixed.**`, `**Done.**`, `**Answer.**`, `**Decision needed.**`,
+  `**Now**`, `**Blocked.**`) and the result in one sentence.
+- Then a visual, then labels in this order, skipping empty ones: `**Changed**`, `**How**`
+  (numbered steps), `**Where**` (path), `**Recommend**`, `**Size**` (files and time),
+  `**Check**`, `**Works**`, `**Not checked**` (a `>` quote), `**Next**`.
+- Last line: `**Next**`, one action that takes under two minutes, or the page offer.
+- Leave a blank line between label lines, or markdown joins them.
+
+| Reply | Shape |
+| --- | --- |
+| Three sentences or fewer | Verdict word, no labels |
+| "How does X work" | `**Answer.**`, visual, `**Where**` |
+| Task over several turns | `**Now**`, steps with marks, `**Works**` |
+| Plan or options | `**Decision needed.**`, visual, `**Recommend**`, `**Size**` |
+| Error | `**Blocked.**`, the cause, the fix |
+| Follow-up with no new result | The verdict line alone |
+
+## Keep it short
+
+- Every sentence is a label line, a bullet under a label, or part of a visual. Cut the rest,
+  side notes included.
+- At most 60 words outside bullets, visuals, and code. A label line has at most 15 words, a
+  bullet 12, a list 5 items.
+- Leave out how you got there (retries, squashed commits, tool trouble), unless the reader has
+  to act on it.
+- More than 5 changed files: one line per folder with its count, such as
+  `.agents/skills/  6 files`.
+- One issue at a time. Name a second one in one bullet under `**Not checked**`.
+- Never drop or change a link, a path, a command, or a PR number.
+- No preamble, recap, or closing pleasantry. No dashes as punctuation and no clause-joining
+  semicolons. No emoji, except the `changelog` skill's headings. No marketing or filler words.
 
 ## Visuals
 
-Pick the form from the shape of the answer:
+Draw one when the answer has 2 or more steps, parts, states, files, or numbers, and for every
+code change. Skip it only when it would repeat one sentence. Build down, not across.
 
 | Shape | Visual |
 | --- | --- |
-| Flow or structure | Flowchart |
-| Requests between parts | Sequence diagram |
-| Options, results, or before and after | Table, one row per item |
-| Status over several turns | Strip: done, current, left |
-| Timings, counts, or sizes | Bar or line chart |
+| Flow, structure, or requests | Text diagram: `──▶`, `│`, `▼`, `├`, `└─` |
+| A code change | `diff` block, at most 8 lines |
+| Files touched | Tree with a mark and `+` `−` counts |
+| Options or results | Table, at most 3 columns, or a dot scale `●●●○○` |
+| Status or progress | Marks `✓` done, `▶` current, `·` left, `✗` failed, or `■■▣□□□ 2 of 6` |
+| Severity | `▲` blocking, `●` should fix, `○` nit |
+| Counts or sizes | Bars of `█` with the number |
 
-When the session has an inline visual tool, draw the visual with it. In Claude that is the tool
-that draws a visual in the chat, such as `show_widget`. An inline visual is not a page (see
-Offer a page), so draw it without asking first. Before you write a diagram as text, look for
-such a tool in your tool list, deferred tool names included. When the session has none, as in
-Cursor, Codex, or a terminal, use a Mermaid block (`flowchart`, `sequenceDiagram`, or
-`xychart-beta`). A table and a status strip stay markdown text in every client. When the
-conversation already has a visual for the same subject, redraw that one with the change instead
-of starting a different picture. Keep it plain: the client's own colors and type, no decoration,
-at most 15 nodes.
+- A text visual sits in a plain code block, at most 40 columns wide and 8 nodes.
+- A `diff` pairs each `-` line with its `+` line right under it. A line only added or removed
+  stands alone. Show whole lines, never cut with `...`, and leave unchanged lines out.
+- A wider table becomes one block per item: a bold name, then labeled lines.
+- Color comes from `diff` and language-tagged fences only, never from emoji.
+- Write Mermaid only where a renderer draws it, such as a PR body. Redraw an earlier visual
+  with the change instead of starting a new one.
 
-## Offer a page
+## Native tools
 
-Offer a page when any of these is true:
+Look in your tool list, deferred names included, before you write the text form. The tool wins.
+Never call a tool the session does not have.
 
-- The reply is a plan.
-- It compares two or more options.
-- It needs more than one visual, or the reader will share it.
+| Need | Tool | Text form |
+| --- | --- | --- |
+| A choice | Picker through the `ask` skill | Lettered options, `**Next**` names the letters |
+| Status over turns | Task list (`TaskCreate`, `TodoWrite`, `update_plan`) | Steps with marks |
+| A plan to approve | Plan mode | `**Decision needed.**` reply |
+| A flow or chart | Inline visual tool, such as `show_widget`, without asking | Text visual |
+| A page | Claude artifact or the client's equivalent, after a yes | One HTML file |
 
-Make the offer the last line, in these words: "Want this as a page?" The page is a Claude
-artifact, or the equivalent in Cursor or Codex. Build it only after the reader says yes. When the
-client has no page tool, offer a single HTML file instead.
+- Never ask a decision in prose: one bullet per decision, then the picker.
+- When the task list shows the status, the reply keeps only `**Now**`, `**Works**`, and
+  `**Next**`. Mark each step done as it finishes.
+- Offer a page as the `**Next**` line ("Want this as a page?") when the reply is a plan,
+  compares options, needs more than one visual, or will be shared.
+
+## Before you send
+
+1. Verdict word first, `**Next**` last, a blank line between label lines?
+2. Any sentence outside a label, a bullet, or a visual? Cut it.
+3. Over 60 words outside bullets, visuals, and code? Cut the longest label line first.
+4. Text visuals at most 40 columns, tables at most 3 columns, diffs paired and whole?
