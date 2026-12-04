@@ -146,7 +146,8 @@ session has none, draw a text visual. It reads the same in a terminal, Cursor, a
 - Marks for files and tasks: `✓` done, `▶` current, `·` left, `✗` failed.
 - Ratings use a dot scale, `●●●○○`. Say under it that more dots is better.
 - A `diff` block pairs each removed line with the line that replaces it, `-` first and `+`
-  right under it. Show whole lines and never cut one with `...`. Leave unchanged lines out.
+  right under it. A line that is only added or only removed stands alone. Show whole lines and
+  never cut one with `...`. Leave unchanged lines out.
 - Progress uses a bar with the count, `■■▣□□□ 2 of 6`.
 - Color carries meaning, never decoration. In plain text it comes from a `diff` fence (red for
   removed, green for added) and from a fence tagged with its language. Never use emoji for
@@ -185,8 +186,9 @@ tool the session does not have:
 | A flow or chart | The inline visual tool, such as `show_widget` in Claude | Text visual |
 | A page | A Claude artifact, or the equivalent in Cursor or Codex | A single HTML file |
 
-- A `**Decision needed.**` reply never ends in a question in prose. Write one bullet per
-  decision, then open the picker.
+- A `**Decision needed.**` reply never asks its decision in prose. Write one bullet per
+  decision, then open the picker. Without a picker, `**Next**` names the letters to reply
+  with. The page offer may follow on the same line.
 - When the task list shows the status, do not repeat it as text. The reply keeps `**Now**`,
   `**Works**`, and `**Next**`.
 - Keep the task list current: mark a step done when it is done, not at the end.

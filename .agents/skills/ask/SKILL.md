@@ -38,7 +38,8 @@ decisions in a table: a wide table does not fit a narrow screen.
 4. `**Why**` and the reason to change it, in one sentence: what it costs the reader or the user
    when it stays. A rule name alone is not a reason.
 5. For a code change, a `diff` block of your recommended option, at most 6 lines. Pair each
-   `-` line with its `+` line, show whole lines, and leave unchanged lines out.
+   `-` line with its `+` line, let a line that is only added or removed stand alone, show whole
+   lines, and leave unchanged lines out.
 6. One bullet per option the picker offers, your pick first and in bold, each with its cost.
 
 ````md
