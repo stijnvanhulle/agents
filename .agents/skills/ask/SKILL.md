@@ -115,5 +115,5 @@ only the work that does not depend on it. A push or a version bump always waits.
 
 ## Output
 
-The detail blocks, then the picker. After the answer, one bullet per decision naming the choice, then
-the work it unlocked.
+The detail blocks, then the picker. After the answer, one bullet per decision naming the choice,
+then the work it unlocked.

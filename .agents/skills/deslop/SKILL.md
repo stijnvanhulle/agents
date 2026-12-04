@@ -45,8 +45,9 @@ A request to review, assess, or explain a diff is audit-only: report and stop, u
 also asked for fixes or already approved them. Otherwise write the findings list in chat (see Output), then, in the same
 reply, follow the `ask` skill with one question per finding, or per group that shares one fix.
 Ask in plain words (`The enabled flag in Studio is never read. Remove it?`) and offer the
-concrete fixes, such as `Remove the flag` and `Inline it at its one caller`, then `Skip`. Every finding gets a question, so
-send a follow-up call when the picker takes fewer questions than there are findings.
+concrete fixes, such as `Remove the flag` and `Inline it at its one caller`, then `Skip`. Every
+finding gets a question, so send a follow-up call when the picker takes fewer questions than
+there are findings.
 
 ## 4. Apply only what was confirmed
 
