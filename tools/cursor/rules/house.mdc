@@ -63,6 +63,41 @@ src/
 **Next** Push `fix/zod-nullable-ref` and open the PR.
 ```
 
+## Keep it short
+
+The reader scans on a phone. Every sentence that is not a label line, a bullet, or a visual has
+to earn its place:
+
+- No paragraph between labels. What fits no label becomes a bullet under the nearest one, or
+  goes.
+- A label holds one line of at most 15 words, or bullets of at most 12 words each.
+- At most 60 words of prose in a reply, outside bullets, visuals, and code.
+- Leave out how you got there: retries, squashed commits, tool trouble, and what a hook said.
+  Keep it only when the reader has to act on it.
+- More than 5 files under `**Changed**`: one line per folder with its count, such as
+  `.agents/skills/  6 files`. List single files only when the reader has to open them.
+- More than one item under `**Not checked**`: bullets, not a sentence.
+- A follow-up with no new result, such as a CI update, is the verdict line alone. Repeat
+  `**Next**` only when it changed.
+- Shortening never drops a link, a path, a command, or a PR number. Keep each one exactly.
+
+```md
+**Done.** PR open: [owner/repo#59](https://github.com/owner/repo/pull/59), CI running.
+
+**Changed** · 12 files, 4 commits
+.agents/skills/   6 files
+tools/            4 files
+.changeset/       2 files
+
+**Check** `pnpm agent-files` passes
+
+> **Not checked**
+> - no real session ran the new text
+> - Cursor and Codex tool names
+
+**Next** Review the PR.
+```
+
 ## Layout
 
 Between the first line and `**Next**`:

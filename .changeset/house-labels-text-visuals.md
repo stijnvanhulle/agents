@@ -7,7 +7,5 @@
 Make the `house` reply style easier to scan: a bold verdict word, fixed labels, text visuals, and the client's own tools.
 
 - Opens each reply with a verdict such as `**Fixed.**`, then `**Changed**`, `**Check**`, `**Not checked**`, and `**Next**`.
-- Draws flows with box-drawing characters, at most 40 columns wide, so they read in a terminal and on a phone.
-- Draws a visual from 2 parts up, with a `diff` for every code change and a file tree for `**Changed**`.
-- Adds color through `diff` fences, and the marks `▲ ● ○` for severity.
-- Uses the picker, the task list, and plan mode before writing a question, a status, or a plan as text.
+- Draws text visuals from 2 parts up, at most 40 columns wide: flows, file trees, and a `diff` per code change.
+- Caps prose at 60 words, and uses the picker, the task list, and plan mode before writing them as text.
