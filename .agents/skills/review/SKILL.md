@@ -47,9 +47,11 @@ edited, posted, or pushed.
 
 Write the findings list (see Output), then in the same reply follow the `ask` skill:
 
-- One question per finding, named after it (`Unused retry flag in client.ts?`), offering
-  `Comment`, `Fix`, or `Skip`. `Comment` posts it on the request, `Fix` edits the checked-out
-  branch. Send a follow-up call when the picker takes fewer questions than there are findings.
+- One question per finding, shaped as the `ask` skill says: a plain question, and options that
+  name the change. Offer the best fix first, a second fix when there is another reasonable one,
+  then `Comment only` and `Skip`. A fix edits the checked-out branch, and `Comment only` posts
+  the finding on the request. Send a follow-up call when the picker takes fewer questions than
+  there are findings.
 - After those answers, one question for the verdict, since it depends on what stays:
   `Comment`, `Request changes`, `Approve`, or `Close`. Recommend `Request changes` with a
   blocking finding, `Approve` with none, and `Comment` otherwise. GitHub refuses `Approve` and
@@ -63,7 +65,7 @@ A skipped question stops that part: never post, approve, or close on a guess.
 | --- | --- |
 | Comment, Request changes, Approve | One review with the body and each confirmed finding as an inline comment. On GitLab the note carries a request for changes |
 | Close | Post the reason, then close |
-| Fix | Follow `deslop` step 4 on the checked-out branch: surgical edits, format, lint, tests, re-audit. A merge conflict gets its own merge commit before the fixes. The fixes stay in the working tree, and a commit or push is a separate `ask` as Ship step 6 says |
+| A fix | Follow `deslop` step 4 on the checked-out branch: surgical edits, format, lint, tests, re-audit. A merge conflict gets its own merge commit before the fixes. The fixes stay in the working tree, and a commit or push is a separate `ask` as Ship step 6 says |
 
 A posted finding carries its `path:line`, the problem, and the fix, in one or two sentences.
 Run `humanizer` over anything you post, since you wrote it in this task.
@@ -164,8 +166,9 @@ requested change.
 
 ## Output
 
-For a review: one bullet per finding, grouped by severity (blocking, should-fix, nit) within pass
-order: `path:line`, the pass, the fix, and `Comment`, `Fix`, or `Skip` as your recommendation.
+For a review: the `ask` detail blocks, one per finding, grouped by severity (blocking,
+should-fix, nit) within pass order. Start the problem line with the severity and the pass, and
+put your recommended option first and in bold.
 Then one row per Ship step with pass or fail and the reason. A miss that cannot change after the
 push is a fail marked "left as is". End with one bullet naming what you checked and found fine,
 including CI and mergeability, and the verdict: ready, or what blocks it. After acting: the
