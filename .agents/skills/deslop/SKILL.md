@@ -29,6 +29,9 @@ implementation behind an interface is a hypothetical seam, not a real one.
 
 ## 2. Check the code tells
 
+Load the `conventions` rules that match the changed files, and report code that matches an
+`Avoid` example as a finding, with the `Prefer` side as the fix. Then check:
+
 - Comments that restate the code or do not match the local comment density.
 - Abnormal defensive checks or `try/catch` on trusted paths. Trust-boundary validation stays.
 - `any` casts that dodge a type error.

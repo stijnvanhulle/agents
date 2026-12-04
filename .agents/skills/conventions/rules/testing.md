@@ -13,12 +13,47 @@ you find.
 
 ## Writing
 
+One behavior per case, named for the outcome.
+
+```ts
+// Avoid
+it('works', () => {
+  expect(parse('a')).toBe('A')
+  expect(parse('')).toBeNull()
+})
+
+// Prefer
+it('returns null when the input is empty', () => {
+  expect(parse('')).toBeNull()
+})
+```
+
+Spy per test with `using`, not a module-level mock with a reset.
+
+```ts
+// Avoid
+vi.mock('./fetchSpec.ts')
+beforeEach(() => vi.mocked(fetchSpec).mockReset())
+
+// Prefer
+it('retries once when the fetch fails', async () => {
+  using _ = vi.spyOn(api, 'fetchSpec').mockRejectedValueOnce(new Error('offline'))
+})
+```
+
+State a whole result inline, and keep snapshots for large generated output.
+
+```ts
+// Avoid
+expect(result).toMatchSnapshot()
+
+// Prefer
+expect(result).toStrictEqual({ name: 'Pet', nullable: true })
+```
+
 - Add or update focused tests for every behavior change and refactor.
-- One behavior per case, named for the outcome: "returns X when Y".
 - Isolated and repeatable: no shared mutable state, and clean up side effects in `afterEach`.
 - Mock external dependencies (network, filesystem, time), not internal modules.
-- Spy per test with `using _ = vi.spyOn(...)`, not a module-level `vi.mock` plus
-  `beforeEach(mockReset)`.
 - Control time with `vi.useFakeTimers()` and `vi.setSystemTime()`.
 - Test observable behavior, including logs, errors, authorization decisions, and protocol
   messages, not private details.

@@ -41,9 +41,11 @@ Do not edit manifest versions by hand. Changesets updates package versions and
 
 ## Rules
 
-- [code-style](.agents/skills/conventions/rules/code-style.md)
 - [jsdoc](.agents/skills/conventions/rules/jsdoc.md)
 - [markdown](.agents/skills/conventions/rules/markdown.md)
+- [typescript](.agents/skills/conventions/rules/typescript.md)
+- [vue](.agents/skills/conventions/rules/vue.md)
+- [react](.agents/skills/conventions/rules/react.md)
 - [plain-language](.agents/skills/conventions/rules/plain-language.md)
 - [security](.agents/skills/conventions/rules/security.md)
 - [testing](.agents/skills/conventions/rules/testing.md)
