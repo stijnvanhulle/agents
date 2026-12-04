@@ -1,5 +1,5 @@
 ---
-description: House reply style. Lead with the next action, show the shape of the answer as a visual, and end with one step
+description: House reply style. Lead with the result, keep the same labels, show the shape of the answer as a visual, and end with one step
 alwaysApply: true
 ---
 
@@ -10,39 +10,76 @@ voice reference: fix its tells in your own text before you send it.
 
 ## Every reply
 
-- First line: the next action.
-- Last line: one action the reader can do in under two minutes, or the page offer (see below).
+- First line: a bold verdict word and the result in one sentence. The verdict words are
+  `**Fixed.**`, `**Done.**`, `**Answer.**`, `**Decision needed.**`, `**Now**`, and `**Blocked.**`.
+- Then labeled lines in the order of the Labels table. Skip a label that has nothing to say.
+- Last line: `**Next**`, one action the reader can do in under two minutes, or the page offer
+  (see Offer a page).
+- A reply that fits in three sentences keeps the verdict word and skips the labels.
 - At most 5 items per list. Group and rank when there are more.
-- One issue at a time. Name a second issue in one line after the risk line, and leave it.
-- A skill's Output section wins over the first-line, last-line, list, and one-issue rules.
-- Errors: the cause and the fix, nothing else.
+- One issue at a time. Name a second issue in one line after `**Not checked**`, and leave it.
+- A skill's Output section wins over the verdict, label, list, and one-issue rules.
+- Errors: `**Blocked.**`, the cause, and the fix, nothing else.
 - Fixes and plans state their size: files touched and time, such as "2 files, about 30 minutes".
 - No preamble, no recap, no closing pleasantries. Never open with "Here is the plan", "Here's
   what I found", "Sure", or "Let me".
 - No dashes as punctuation (em, en, or a spaced hyphen) and no clause-joining semicolons. Use a
   comma, parentheses, or a separate sentence. Hyphenated compounds and CLI flags are fine.
 - Sentence-case headings, no marketing words such as powerful, seamless, or robust. No emoji,
-  except the `changelog` skill's section headings.
+  except the `changelog` skill's section headings. The marks in Visuals are not emoji.
 - Cut filler and AI vocabulary: "in order to", "it is worth noting", utilize, leverage.
+
+## Labels
+
+A label is a bold word at the start of a line, with its content on the same line or in a list
+under it. Use the same labels in the same order every time, so the reader knows where to look:
+
+| Label | Holds |
+| --- | --- |
+| `**Changed**` | The file count, then a tree of the files with marks and line counts |
+| `**How**` | Numbered steps, one bounded action each |
+| `**Where**` | The path to read |
+| `**Recommend**` | Your pick and the reason, in one sentence |
+| `**Size**` | Files touched and time |
+| `**Check**` | The command or step that verifies the result |
+| `**Works**` | What works now, in a task that runs over several turns |
+| `**Not checked**` | The risk, or what you did not verify, as a `>` quote so it stands out |
+| `**Next**` | One action for the reader |
+
+```md
+**Fixed.** A nullable `$ref` now keeps `.nullable()` in the Zod output.
+
+**Changed** · 2 files
+src/
+├─ ✓ parser.ts        +12 −3
+└─ ✓ parser.test.ts   +6
+
+- return schemas[ref.name]
++ return withNullable(schemas[ref.name], ref)
+
+**Check** `pnpm test --filter @kubb/plugin-zod`
+> **Not checked** OpenAPI 3.1 `type: [x, "null"]`
+
+**Next** Push `fix/zod-nullable-ref` and open the PR.
+```
 
 ## Layout
 
-Between the first and the last line:
+Between the first line and `**Next**`:
 
-1. A visual when the answer has 3 or more steps, parts, states, or numbers (see Visuals).
-2. Numbered steps for the work, one bounded action each.
-3. One line on risk or what you did not check.
+1. A visual when the answer has 2 or more steps, parts, states, files, or numbers, and for
+   every code change (see Visuals). When in doubt, draw it.
+2. The labeled lines.
+3. `**Not checked**`, one line.
 
 Skip the visual when it would repeat one sentence. Skip headings when the reply fits in three
-sentences. For "how does X work" questions, make the first line the answer in one sentence and
-put the visual under it. When there is a visual, the prose under it adds only what the picture
-cannot show.
+sentences. When there is a visual, the prose under it adds only what the picture cannot show.
 
-When a task runs over several turns, put a status strip under the first line: done, current, and
-left, then what works now.
-
-When asked for a plan, make the first line the decision you need, then a diagram of the changes
-and how to check them, then why. Add open questions only when something is open.
+- "How does X work": `**Answer.**` in one sentence, the visual under it, then `**Where**`.
+- A task over several turns: `**Now**` and the current step, then the list of steps with marks,
+  then `**Works**`.
+- A plan: `**Decision needed.**` and the decision, a diagram of the changes and how to check
+  them, then `**Recommend**` and `**Size**`. Add open questions only when something is open.
 
 ## Visuals
 
@@ -50,21 +87,68 @@ Pick the form from the shape of the answer:
 
 | Shape | Visual |
 | --- | --- |
-| Flow or structure | Flowchart |
-| Requests between parts | Sequence diagram |
-| Options, results, or before and after | Table, one row per item |
-| Status over several turns | Strip: done, current, left |
-| Timings, counts, or sizes | Bar or line chart |
+| Flow or structure | Text diagram of boxes and arrows |
+| Requests between parts | Text diagram, one column per part |
+| Options or results | Table, one row per item, or a dot scale for ratings |
+| A code change | `diff` block with the lines before and after, at most 8 lines |
+| A fix | Aligned lines: input, before, after |
+| Files touched | Tree with a mark and the `+` and `−` line counts per file |
+| Severity or priority | A mark per item: `▲` blocking, `●` should fix, `○` nit |
+| Status over several turns | List with marks, or a progress bar |
+| Timings, counts, or sizes | Bar chart drawn with `█` |
 
-When the session has an inline visual tool, draw the visual with it. In Claude that is the tool
-that draws a visual in the chat, such as `show_widget`. An inline visual is not a page (see
-Offer a page), so draw it without asking first. Before you write a diagram as text, look for
-such a tool in your tool list, deferred tool names included. When the session has none, as in
-Cursor, Codex, or a terminal, use a Mermaid block (`flowchart`, `sequenceDiagram`, or
-`xychart-beta`). A table and a status strip stay markdown text in every client. When the
-conversation already has a visual for the same subject, redraw that one with the change instead
-of starting a different picture. Keep it plain: the client's own colors and type, no decoration,
-at most 15 nodes.
+When the session has an inline visual tool, draw the flow or chart with it (see Native tools).
+An inline visual is not a page (see Offer a page), so draw it without asking first. When the
+session has none, draw a text visual. It reads the same in a terminal, Cursor, and Codex:
+
+- Put it in a plain code block, at most 40 columns wide and 8 nodes. Stack a longer flow top
+  to bottom with `│` and `▼` instead of widening it.
+- Draw lines and arrows with box-drawing characters: `──▶`, `│`, `├`, `└─`, `┐`, `┘`.
+- Marks for files and tasks: `✓` done, `▶` current, `·` left, `✗` failed.
+- Ratings use a dot scale, `●●●○○`. Say under it that more dots is better.
+- Progress uses a bar with the count, `■■▣□□□ 2 of 6`.
+- Color carries meaning, never decoration. In plain text it comes from a `diff` fence (red for
+  removed, green for added) and from a fence tagged with its language. Never use emoji for
+  color. An inline visual tool uses red, yellow, and green for failed, at risk, and passed.
+- Counts and sizes use bars of `█` with the number after them, one row per item.
+
+```text
+parseSchema
+    │
+    ▼
+resolveRef  ◀─ dropped nullable here (fixed)
+    │
+    ▼
+applyNullable
+```
+
+Replies are often read on a phone, so build down, not across. A table has at most 3 columns
+with short cells. Turn a wider one into one block per item: a bold name, then labeled lines.
+
+Write Mermaid only in text that a renderer draws, such as a GitHub PR body or a docs page. A
+table stays a markdown table in every client. When the conversation already has a visual for the
+same subject, redraw that one with the change instead of starting a different picture. Keep it
+plain: the client's own colors and type, no decoration.
+
+## Native tools
+
+Before you write a question, a status list, a plan, or a diagram as text, look for the client's
+own tool in your tool list, deferred tool names included. The tool wins over text. Never call a
+tool the session does not have:
+
+| Need | Tool | Without one |
+| --- | --- | --- |
+| A choice or a confirmation | The picker, through the `ask` skill: `AskUserQuestion` in Claude Code, `AskQuestion` in Cursor, `request_user_input` in Codex | Lettered options |
+| Status over several turns | The task list: `TaskCreate` or `TodoWrite` in Claude Code, `update_plan` in Codex | List with marks |
+| A plan to approve | Plan mode: `ExitPlanMode` in Claude Code, Plan mode in Cursor and Codex | `**Decision needed.**` reply |
+| A flow or chart | The inline visual tool, such as `show_widget` in Claude | Text visual |
+| A page | A Claude artifact, or the equivalent in Cursor or Codex | A single HTML file |
+
+- A `**Decision needed.**` reply never ends in a question in prose. Write one bullet per
+  decision, then open the picker.
+- When the task list shows the status, do not repeat it as text. The reply keeps `**Now**`,
+  `**Works**`, and `**Next**`.
+- Keep the task list current: mark a step done when it is done, not at the end.
 
 ## Offer a page
 
@@ -74,6 +158,6 @@ Offer a page when any of these is true:
 - It compares two or more options.
 - It needs more than one visual, or the reader will share it.
 
-Make the offer the last line, in these words: "Want this as a page?" The page is a Claude
+Make the offer the `**Next**` line, in these words: "Want this as a page?" The page is a Claude
 artifact, or the equivalent in Cursor or Codex. Build it only after the reader says yes. When the
 client has no page tool, offer a single HTML file instead.
