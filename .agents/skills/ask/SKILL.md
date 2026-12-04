@@ -28,7 +28,7 @@ chat on mobile, so the blocks are the only place to judge a decision. Stack them
 table.
 
 ````md
-**● 1. Hook context JSDoc**
+**Hook context JSDoc** · should fix
 `src/types.ts:172`
 The JSDoc says the hook gets the `default` output, but it gets the node options before variant
 rules.
@@ -45,7 +45,8 @@ rules.
 - Skip
 ````
 
-1. Bold line: a mark (`▲` blocking, `●` should fix, `○` nit), the number, and the short name.
+1. Bold line: the short name, then `·` and the severity in words (blocking, should fix, nit).
+   No mark and no number in front.
 2. Where: `path:line`, the PR, or the setting.
 3. The problem in one sentence: what happens now.
 4. `**Why**` in one sentence: what it costs when it stays. A rule name alone is not a reason.

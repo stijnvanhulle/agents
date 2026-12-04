@@ -29,11 +29,14 @@ Open every other file whose row matches before you write or review that code.
 
 ## 2. Apply or review
 
-Each code rule is one line and one pair. The section names are the constructs (Functions,
-Control flow, Types, Props, Composables), so read the section for what you are writing.
+A code rule file is a short index: one line per rule, grouped by construct (Functions, Control
+flow, Types, Component, Composables). Each group names its file in `examples/`, which holds one
+Avoid and Prefer pair per rule. Open only the example files for the constructs you touch.
 
-- Writing: make your code match `Prefer`.
-- Reviewing: report code that matches `Avoid`, and quote the `Prefer` side as the fix.
+- Writing: follow the index, and open a group's examples before you write that construct for
+  the first time in a session.
+- Reviewing: open the examples for each group the diff touches. Report code that matches
+  `Avoid`, and quote the `Prefer` side as the fix.
 
 ## Output
 

@@ -82,6 +82,10 @@ src/
 Draw one when the answer has 2 or more steps, parts, states, files, or numbers, and for every
 code change. Skip it only when it would repeat one sentence. Build down, not across.
 
+First look for an inline visual tool in your tool list, deferred names included, and draw the
+flow or chart with it, without asking. The text forms below are the fallback for a session that
+has none.
+
 | Shape | Visual |
 | --- | --- |
 | Flow, structure, or requests | Text diagram: `──▶`, `│`, `▼`, `├`, `└─` |
@@ -89,7 +93,6 @@ code change. Skip it only when it would repeat one sentence. Build down, not acr
 | Files touched | Tree with a mark and `+` `−` counts |
 | Options or results | Table, at most 3 columns, or a dot scale `●●●○○` |
 | Status or progress | Marks `✓` done, `▶` current, `·` left, `✗` failed, or `■■▣□□□ 2 of 6` |
-| Severity | `▲` blocking, `●` should fix, `○` nit |
 | Counts or sizes | Bars of `█` with the number |
 
 - A text visual sits in a plain code block, at most 40 columns wide and 8 nodes.
