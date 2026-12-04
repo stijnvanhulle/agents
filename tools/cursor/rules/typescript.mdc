@@ -39,6 +39,8 @@ Pairs: `examples/typescript/types.md`
 - Check a constant map with `as const satisfies`, so it keeps its literal types.
 - Define types at the file root, not inside a function.
 - Use `null` for a value the code sets or clears on purpose, and `undefined` for an absent one.
+- No `enum`. Use a union of string literals, or an `as const` object when you need the values.
+- A class keeps private state in `#fields`, never behind the `private` keyword.
 
 ## Imports and exports
 
@@ -49,8 +51,36 @@ Pairs: `examples/typescript/imports-exports.md`
   extension.
 - Expose the public API through the `"exports"` map and `typesVersions`, and keep it stable.
 
+## Values and collections
+
+Pairs: `examples/typescript/values-collections.md`
+
+- Loop with `for...of`, not `.forEach`.
+- Fall back with `??`. Use `||` only when `''` or `0` should fall back too.
+- Use a `Map` for a dictionary filled at runtime, and `[...new Set(items)]` to remove
+  duplicates.
+- Build strings with template literals, not `+`.
+- Use the modern built-in: `.at(-1)`, `Object.hasOwn`, `.includes`, `structuredClone`,
+  `Number.parseInt`.
+- Write a large number with `_` separators, and put the unit in a duration name.
+
+## Async and errors
+
+Pairs: `examples/typescript/async-errors.md`
+
+- Use `async` and `await`, not `.then` chains.
+- Name a caught value `error`, and leave the binding out when you do not use it.
+- Name an error class `XError`, set its `name`, and start the message with a capital letter.
+- In a CLI, set `process.exitCode` instead of calling `process.exit()`, so pending work can
+  finish.
+
 ## Naming and comments
 
+Pairs: `examples/typescript/naming-comments.md`
+
+- Name a function that returns a boolean `isX`, `hasX`, `canX`, or `shouldX`, and make it a type
+  guard when it narrows.
+- Name an options type `XOptions` and a factory `createX`.
 - `camelCase` for files, directories, variables, and functions. `PascalCase` for types and
   components.
 - No comments by default. Add one only when the why is not obvious, in the `humanizer` voice.

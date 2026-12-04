@@ -55,3 +55,34 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 // Prefer
 const code = defineModel<string>({ required: true })
 ```
+
+Type props with an inline object in `defineProps<{...}>()`, not a named `Props` type.
+
+```ts
+// Avoid
+type QueryBoundaryProps = { query: QuerySource; loading?: boolean }
+const props = defineProps<QueryBoundaryProps>()
+
+// Prefer
+const { query, loading = false } = defineProps<{
+  query: QuerySource
+  loading?: boolean
+}>()
+```
+
+Put the `define*` macros straight after the imports, before any state or function.
+
+```ts
+// Avoid
+import { computed, ref } from 'vue'
+
+const open = ref(false)
+const { title } = defineProps<{ title: string }>()
+
+// Prefer
+import { computed, ref } from 'vue'
+
+const { title } = defineProps<{ title: string }>()
+
+const open = ref(false)
+```

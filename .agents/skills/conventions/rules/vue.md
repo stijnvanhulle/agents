@@ -17,8 +17,8 @@ Pairs: `examples/vue/component.md`
 - Declare props by type, and destructure them when one needs a default.
 - Declare emits with the named-tuple syntax.
 - Use `defineModel` for a two-way value instead of a prop and an emit.
-- <!-- Prefer --> <script setup lang="ts"> import { DashboardPage } from '@/pages/dashboard'
-  </script>
+- Type props with an inline object in `defineProps<{...}>()`, not a named `Props` type.
+- Put the `define*` macros straight after the imports, before any state or function.
 
 ## State
 
@@ -42,7 +42,28 @@ Pairs: `examples/vue/template.md`
 
 - Use the UI library's component before you write or wrap one, and import it explicitly.
 - Style with utility classes, and bind a conditional class with `&&`, an array, or an object.
-- <!-- Prefer --> <script setup lang="ts"> import { UButton } from '#components' </script>
+- Write props and listeners in kebab-case in a template.
+- Order attributes: `v-if` or `v-for` first, `:key` right after `v-for`, and `@` listeners last.
+- Key every `v-for` by a stable id, never the index.
+- Use the `#name` slot shorthand, not `v-slot:`.
+- Give every icon-only button an `aria-label`.
+- Wrap a CSS animation in `@media (prefers-reduced-motion: no-preference)`.
+
+## Nuxt app
+
+Apply these only when the project uses Nuxt, Pinia, TanStack Query, Nuxt UI, or Feature-Sliced
+Design.
+
+Pairs: `examples/vue/nuxt-app.md`
+
+- Import Vue APIs from `'vue'` and Nuxt composables from `#app`, not through auto-imports.
+- Write a Pinia store as a setup store named `useXStore`, and read it through the store object.
+- Wrap a query in `useXQuery` in the slice's `api/` folder, with a key from the `queryKeys`
+  factory and a computed `enabled`.
+- Color with semantic tokens and the `color` and `variant` props, not palette shades or `dark:`.
+- Import relatively inside a slice, and from another slice only through its `index.ts`.
+- Put `definePageMeta` in the route file and `useHead` in the page component it renders.
+- Link inside the app with `to`, and navigate in code with `navigateTo`.
 
 ## Files
 

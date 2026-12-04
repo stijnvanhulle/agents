@@ -49,3 +49,23 @@ let selected: Project | undefined = undefined
 // Prefer
 let selected: Project | null = null
 ```
+
+No `enum`. Use a union of string literals, or an `as const` object when you need the values.
+
+```ts
+// Avoid
+enum Casing { Camel = 'camelCase', Pascal = 'pascalCase' }
+
+// Prefer
+type Casing = 'camelCase' | 'pascalCase'
+```
+
+A class keeps private state in `#fields`, never behind the `private` keyword.
+
+```ts
+// Avoid
+private tagParents = new Map<string, string>()
+
+// Prefer
+#tagParents = new Map<string, string>()
+```

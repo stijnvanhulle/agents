@@ -16,3 +16,4 @@ Split the `code-style` rule into `typescript`, `vue`, and `react` rules, with an
 
 - A rule file is a short index, and the pairs load per construct, so a session reads only what it touches.
 - `deslop` checks the matching rules during its audit, and `ask` blocks drop the mark and number.
+- The rules gain conventions already used across the Kubb repos: 14 for TypeScript, 15 for Vue and Nuxt, 5 for JSX, and 10 for tests, and `testing` becomes an index with pairs too.

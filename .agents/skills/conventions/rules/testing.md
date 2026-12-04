@@ -9,57 +9,45 @@ paths:
 # Testing
 
 Vitest, colocated as `*.test.ts` or `*.test.tsx` next to the source. Rename any `.spec.*` file
-you find.
+you find. Each line below is a rule. Before you write or review one of these
+constructs, open its file in the `conventions` skill for the Avoid and Prefer pairs.
 
 ## Writing
 
-One behavior per case, named for the outcome.
+Pairs: `examples/testing/writing.md`
 
-```ts
-// Avoid
-it('works', () => {
-  expect(parse('a')).toBe('A')
-  expect(parse('')).toBeNull()
-})
-
-// Prefer
-it('returns null when the input is empty', () => {
-  expect(parse('')).toBeNull()
-})
-```
-
-Spy per test with `using`, not a module-level mock with a reset.
-
-```ts
-// Avoid
-vi.mock('./fetchSpec.ts')
-beforeEach(() => vi.mocked(fetchSpec).mockReset())
-
-// Prefer
-it('retries once when the fetch fails', async () => {
-  using _ = vi.spyOn(api, 'fetchSpec').mockRejectedValueOnce(new Error('offline'))
-})
-```
-
-State a whole result inline, and keep snapshots for large generated output.
-
-```ts
-// Avoid
-expect(result).toMatchSnapshot()
-
-// Prefer
-expect(result).toStrictEqual({ name: 'Pet', nullable: true })
-```
-
+- One behavior per case, named for the outcome.
+- Start a title with a present-tense verb, such as `returns` or `keeps`, never `should`.
+- Name the outer `describe` after the unit under test, and nest at most one level.
+- Import every Vitest API from `'vitest'`. Do not rely on globals.
+- Build test data with a local factory that takes `overrides: Partial<T> = {}`.
 - Add or update focused tests for every behavior change and refactor.
-- Isolated and repeatable: no shared mutable state, and clean up side effects in `afterEach`.
-- Mock external dependencies (network, filesystem, time), not internal modules.
-- Control time with `vi.useFakeTimers()` and `vi.setSystemTime()`.
 - Test observable behavior, including logs, errors, authorization decisions, and protocol
   messages, not private details.
 - Keep unit tests fast. Performance checks go in `pnpm test:bench`.
 
+## Mocks and setup
+
+Pairs: `examples/testing/mocks-setup.md`
+
+- Spy per test with `using`, not a module-level mock with a reset.
+- Type a mocked import with `vi.mocked(fn)`, not a cast.
+- Set env vars and globals with `vi.stubEnv` and `vi.stubGlobal`, and undo them in `afterEach`.
+- Write files into a fresh `mkdtemp` directory, and remove it in `afterEach`.
+- In a Nuxt app, mount with `mountSuspended` and assert on `wrapper.text()`.
+- Isolated and repeatable: no shared mutable state, and clean up side effects in `afterEach`.
+- Mock external dependencies (network, filesystem, time), not internal modules.
+- Control time with `vi.useFakeTimers()` and `vi.setSystemTime()`.
+
 ## Assertions
+
+Pairs: `examples/testing/assertions.md`
+
+- State a whole result inline, and keep snapshots for large generated output.
+- Assert a boolean with `toBe(true)` or `toBe(false)`, not `toBeTruthy` or `toBeFalsy`.
+- Assert "never called" with `not.toHaveBeenCalled()`.
+- Assert a rejection with `await expect(promise).rejects`, matched by `toMatchObject` or
+  `toThrow('message')`.
 
 | Value | Matcher |
 | --- | --- |
