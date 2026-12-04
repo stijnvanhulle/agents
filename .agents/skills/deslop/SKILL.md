@@ -29,6 +29,9 @@ implementation behind an interface is a hypothetical seam, not a real one.
 
 ## 2. Check the code tells
 
+Load the `conventions` rules that match the changed files, and report code that matches an
+`Avoid` example as a finding, with the `Prefer` side as the fix. Then check:
+
 - Comments that restate the code or do not match the local comment density.
 - Abnormal defensive checks or `try/catch` on trusted paths. Trust-boundary validation stays.
 - `any` casts that dodge a type error.
@@ -42,12 +45,13 @@ implementation behind an interface is a hypothetical seam, not a real one.
 ## 3. Report, then ask
 
 A request to review, assess, or explain a diff is audit-only: report and stop, unless the user
-also asked for fixes or already approved them. Otherwise write the findings list in chat (see Output), then, in the same
-reply, follow the `ask` skill with one question per finding, or per group that shares one fix.
-Ask in plain words (`The enabled flag in Studio is never read. Remove it?`) and offer the
-concrete fixes, such as `Remove the flag` and `Inline it at its one caller`, then `Skip`. Every
-finding gets a question, so send a follow-up call when the picker takes fewer questions than
-there are findings.
+also asked for fixes or already approved them. Otherwise write the findings list in chat (see
+Output), then, in the same reply, follow the `ask` skill with one question per finding, or per
+group that shares one fix. Ask in plain words (`The enabled flag in Studio is never read. Remove
+it?`) and offer the concrete fixes, such as `Remove the flag` and `Inline it at its one caller`,
+then `Skip`. Group the nits that are a plain convention fix into one question per file. Every
+other finding gets its own question, so send a follow-up call when the picker takes fewer
+questions than there are findings.
 
 ## 4. Apply only what was confirmed
 

@@ -28,30 +28,40 @@ chat on mobile, so the blocks are the only place to judge a decision. Stack them
 table.
 
 ````md
-**● 1. Hook context JSDoc**
-`src/types.ts:172`
-The JSDoc says the hook gets the `default` output, but it gets the node options before variant
-rules.
-**Why** Plugin authors read the JSDoc and code against the wrong shape.
+---
+
+### 1. Hook context JSDoc
+
+- **Severity:** should fix
+- **Where:** `src/types.ts:172`
+- **Problem:** The JSDoc says the hook gets the `default` output, but it gets the node options
+  before variant rules.
+- **Why:** Plugin authors read the JSDoc and code against the wrong shape.
 
 ```diff
 - * The options of the `default` output.
 + * The node options, before variant rules apply.
 ```
 
-- **Reword the JSDoc** (recommended): 2 lines, no behavior change
-- Rename the field to match: 3 files, breaking
-- Comment only
-- Skip
+**Options**
+
+1. **Reword the JSDoc** (recommended): 2 lines, no behavior change
+2. Rename the field to match: 3 files, breaking
+3. Comment only
+4. Skip
 ````
 
-1. Bold line: a mark (`▲` blocking, `●` should fix, `○` nit), the number, and the short name.
-2. Where: `path:line`, the PR, or the setting.
-3. The problem in one sentence: what happens now.
-4. `**Why**` in one sentence: what it costs when it stays. A rule name alone is not a reason.
-5. For a code change, a `diff` of your pick, at most 6 lines: each `-` line with its `+` line
+1. A `---` rule, then a `###` heading: the number of the decision and its short name. No mark
+   in front.
+2. Four bullets with a bold key, one sentence each:
+   - `Severity`: blocking, should fix, or nit.
+   - `Where`: `path:line`, the PR, or the setting.
+   - `Problem`: what happens now.
+   - `Why`: what it costs when it stays. A rule name alone is not a reason.
+3. For a code change, a `diff` of your pick, at most 6 lines: each `-` line with its `+` line
    under it, whole lines, no unchanged lines.
-6. One bullet per picker option, your pick first and in bold, each with its cost.
+4. `**Options**`, then a numbered list in picker order, your pick first and in bold, each with
+   its cost.
 
 ## 3. Shape the questions
 
