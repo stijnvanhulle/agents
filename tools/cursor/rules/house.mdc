@@ -23,7 +23,7 @@ resolveRef  ◀─ bug was here
 applyNullable
 ```
 
-**Changed** · 2 files
+### Changed · 2 files
 
 ```text
 src/
@@ -41,6 +41,8 @@ src/
 > **Not checked**
 > - OpenAPI 3.1 `type: [x, "null"]`
 
+---
+
 **Next** Push `fix/zod-nullable-ref` and open the PR.
 ````
 
@@ -50,7 +52,11 @@ src/
   (numbered steps), `**Where**` (path), `**Recommend**`, `**Size**` (files and time),
   `**Check**`, `**Works**`, `**Not checked**` (a `>` quote), `**Next**`.
 - Last line: `**Next**`, one action that takes under two minutes, or the page offer.
-- Leave a blank line between label lines, or markdown joins them.
+- A label with a list, a table, or a visual under it is a `###` heading. A label with a one-line
+  value stays bold on its own line, with a blank line around it.
+- Number what has an order or gets picked: steps, options, and decisions. Bullet the rest, and
+  start a bullet with a bold key when it names a thing (`- **Where:** src/parser.ts`).
+- Put a `---` rule before `**Next**`, and between results and decisions.
 
 | Reply | Shape |
 | --- | --- |
@@ -63,7 +69,7 @@ src/
 
 ## Keep it short
 
-- Every sentence is a label line, a bullet under a label, or part of a visual. Cut the rest,
+- Every sentence is a label line, a bullet or numbered item under a heading, or part of a visual. Cut the rest,
   side notes included.
 - At most 60 words outside bullets, visuals, and code. A label line has at most 15 words, a
   bullet 12, a list 5 items.
@@ -123,7 +129,8 @@ Never call a tool the session does not have.
 
 ## Before you send
 
-1. Verdict word first, `**Next**` last, a blank line between label lines?
+1. Verdict word first, `**Next**` last after a `---`, and a `###` heading over every list, table,
+   and visual?
 2. Any sentence outside a label, a bullet, or a visual? Cut it.
 3. Over 60 words outside bullets, visuals, and code? Cut the longest label line first.
 4. Text visuals at most 40 columns, tables at most 3 columns, diffs paired and whole?
