@@ -1,5 +1,37 @@
 # @stijnvanhulle/cursor-plugin
 
+## 2.14.0
+
+### Minor Changes
+
+- [#61](https://github.com/stijnvanhulle/agents/pull/61) [`3b25f4f`](https://github.com/stijnvanhulle/agents/commit/3b25f4f9cedc3d210a103005e0bdbc061afc52b4) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - Split the `code-style` rule into `typescript`, `vue`, and `react` rules, with an Avoid and Prefer pair per rule in `examples/`.
+  
+  ```diff
+  - .agents/skills/conventions/rules/code-style.md
+  + .agents/skills/conventions/rules/typescript.md
+  + .agents/skills/conventions/rules/vue.md
+  + .agents/skills/conventions/rules/react.md
+  + .agents/skills/conventions/examples/
+  ```
+  
+  - A rule file is a short index, and the pairs load per construct, so a session reads only what it touches.
+  - `deslop` checks the matching rules during its audit, and `ask` blocks drop the mark and number.
+  - The rules gain habits the Kubb repos already follow, and `testing` becomes an index with pairs too.
+
+### Patch Changes
+
+- [#61](https://github.com/stijnvanhulle/agents/pull/61) [`fd15189`](https://github.com/stijnvanhulle/agents/commit/fd15189f98f5dad757e8195bf80abfd32d56f292) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - Give replies and `ask` decision blocks more structure: headings, numbered options, and a rule between parts.
+  
+  ```diff
+  - **Hook context JSDoc** · should fix
+  + ### 1. Hook context JSDoc
+  +
+  + - **Severity:** should fix
+  ```
+  
+  - In `house`, a label with a list, a table, or a visual under it becomes a `###` heading.
+  - An `ask` block lists its options as a numbered list in picker order.
+
 ## 2.13.0
 
 ### Minor Changes
