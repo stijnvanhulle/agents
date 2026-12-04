@@ -31,7 +31,8 @@ Pairs: `examples/react/logic.md`
 Pairs: `examples/react/jsx.md`
 
 - Group siblings with `<>...</>`, not `Fragment`.
-- Pass a true boolean prop as a bare attribute, and name it without an `is` or `has` prefix.
+- Pass a true boolean prop as a bare attribute, and name a new one without an `is` or `has`
+  prefix. Keep the name of an existing prop.
 - Render optional output with `{condition && <X />}`, not a ternary that ends in `null`.
 - Bail out with a one-line `if (!x) return null` before the JSX.
 - Key a mapped element by a stable id, never the index.

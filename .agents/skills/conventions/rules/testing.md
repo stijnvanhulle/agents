@@ -30,7 +30,7 @@ Pairs: `examples/testing/writing.md`
 
 Pairs: `examples/testing/mocks-setup.md`
 
-- Spy per test with `using`, not a module-level mock with a reset.
+- Spy per test with `using`. Use a module-level `vi.mock` only for a Node builtin or a package.
 - Type a mocked import with `vi.mocked(fn)`, not a cast.
 - Set env vars and globals with `vi.stubEnv` and `vi.stubGlobal`, and undo them in `afterEach`.
 - Write files into a fresh `mkdtemp` directory, and remove it in `afterEach`.

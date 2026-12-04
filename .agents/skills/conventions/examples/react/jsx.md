@@ -16,7 +16,8 @@ Group siblings with `<>...</>`, not `Fragment`.
 </>
 ```
 
-Pass a true boolean prop as a bare attribute, and name it without an `is` or `has` prefix.
+Pass a true boolean prop as a bare attribute, and name a new one without an `is` or `has` prefix.
+Keep the name of an existing prop.
 
 ```tsx
 // Avoid

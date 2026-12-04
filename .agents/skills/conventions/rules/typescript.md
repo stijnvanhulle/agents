@@ -19,6 +19,11 @@ Pairs: `examples/typescript/functions.md`
 - A function with two or more parameters takes one destructured object.
 - An exported function states its return type.
 - Object methods use function syntax, not arrows, so `this` works.
+- Let a user declare a config, a plugin, or a template through `defineX`, which takes the
+  definition and returns it typed.
+- Hand out state and behavior through `createX`, which returns an instance of a class that stays
+  private to the file. Reach for it before a bag of loose functions, and never make a caller
+  write `new`.
 
 ## Control flow
 
@@ -82,7 +87,7 @@ Pairs: `examples/typescript/naming-comments.md`
 
 - Name a function that returns a boolean `isX`, `hasX`, `canX`, or `shouldX`, and make it a type
   guard when it narrows.
-- Name an options type `XOptions` and a factory `createX`.
+- Name an options type `XOptions`.
 - `camelCase` for files, directories, variables, and functions. `PascalCase` for types and
   components.
 - No comments by default. Add one only when the why is not obvious, in the `humanizer` voice.

@@ -19,11 +19,13 @@ import { DashboardPage } from '@/pages/dashboard'
 </template>
 ```
 
-Declare props by type, and destructure them when one needs a default.
+Type props with an inline object in `defineProps<{...}>()`, and destructure them when one needs a
+default.
 
 ```ts
 // Avoid
-const props = defineProps({ count: { type: Number, default: 6 } })
+type SkeletonProps = { count?: number }
+const props = withDefaults(defineProps<SkeletonProps>(), { count: 6 })
 
 // Prefer
 const { count = 6 } = defineProps<{
@@ -54,20 +56,6 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 
 // Prefer
 const code = defineModel<string>({ required: true })
-```
-
-Type props with an inline object in `defineProps<{...}>()`, not a named `Props` type.
-
-```ts
-// Avoid
-type QueryBoundaryProps = { query: QuerySource; loading?: boolean }
-const props = defineProps<QueryBoundaryProps>()
-
-// Prefer
-const { query, loading = false } = defineProps<{
-  query: QuerySource
-  loading?: boolean
-}>()
 ```
 
 Put the `define*` macros straight after the imports, before any state or function.

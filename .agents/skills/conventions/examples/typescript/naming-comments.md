@@ -11,12 +11,12 @@ function typeLiteral(type: TypeExpression): boolean {}
 function isTypeLiteral(type: TypeExpression): type is TypeLiteralNode {}
 ```
 
-Name an options type `XOptions` and a factory `createX`.
+Name an options type `XOptions`.
 
 ```ts
 // Avoid
 type StorageArgs = { root: string }
-function makeStorage(args: StorageArgs): Storage {}
+function createStorage(args: StorageArgs): Storage {}
 
 // Prefer
 type StorageOptions = { root: string }

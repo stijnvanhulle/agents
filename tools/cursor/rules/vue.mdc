@@ -15,10 +15,10 @@ and Prefer pairs.
 Pairs: `examples/vue/component.md`
 
 - Order the blocks script, template, style, and always use `<script setup lang="ts">`.
-- Declare props by type, and destructure them when one needs a default.
+- Type props with an inline object in `defineProps<{...}>()`, and destructure them when one
+  needs a default.
 - Declare emits with the named-tuple syntax.
 - Use `defineModel` for a two-way value instead of a prop and an emit.
-- Type props with an inline object in `defineProps<{...}>()`, not a named `Props` type.
 - Put the `define*` macros straight after the imports, before any state or function.
 
 ## State

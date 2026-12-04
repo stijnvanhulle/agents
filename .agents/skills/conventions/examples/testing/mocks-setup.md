@@ -1,6 +1,6 @@
 # Testing: mocks and setup
 
-Spy per test with `using`, not a module-level mock with a reset.
+Spy per test with `using`. Use a module-level `vi.mock` only for a Node builtin or a package.
 
 ```ts
 // Avoid
