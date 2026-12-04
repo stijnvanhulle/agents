@@ -37,7 +37,8 @@ decisions in a table: a wide table does not fit a narrow screen.
 3. The problem, in one sentence: what the code does now.
 4. `**Why**` and the reason to change it, in one sentence: what it costs the reader or the user
    when it stays. A rule name alone is not a reason.
-5. For a code change, a `diff` block of your recommended option, at most 6 lines.
+5. For a code change, a `diff` block of your recommended option, at most 6 lines. Pair each
+   `-` line with its `+` line, show whole lines, and leave unchanged lines out.
 6. One bullet per option the picker offers, your pick first and in bold, each with its cost.
 
 ````md
@@ -79,7 +80,8 @@ rules.
 - Write the question in everyday words, at most 20 words: the problem first, then what you ask.
   No finding ids (`K2`), no line numbers, and never a pointer only the chat defines (`Fix 3?`).
   Put the file name in the picker's short header when it has one, such as `header` in
-  `AskUserQuestion`.
+  `AskUserQuestion`, and then leave it out of the question. Count the words before you send, and
+  split a question that joins two problems with "and".
 
   ```md
   Avoid:  K2: types.ts:172,176 says the hook ctx describes the `default` output, but it holds

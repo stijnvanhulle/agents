@@ -71,7 +71,8 @@ The reader scans on a phone. Every sentence that is not a label line, a bullet, 
 to earn its place:
 
 - No paragraph between labels. What fits no label becomes a bullet under the nearest one, or
-  goes.
+  goes. Every bullet list sits under a label.
+- A side note about something the reader did not ask for goes, even when it is true.
 - A label holds one line of at most 15 words, or bullets of at most 12 words each.
 - At most 60 words of prose in a reply, outside bullets, visuals, and code. Label lines count.
 - Leave out how you got there: retries, squashed commits, tool trouble, and what a hook said.
@@ -143,6 +144,8 @@ session has none, draw a text visual. It reads the same in a terminal, Cursor, a
 - Draw lines and arrows with box-drawing characters: `──▶`, `│`, `├`, `└─`, `┐`, `┘`.
 - Marks for files and tasks: `✓` done, `▶` current, `·` left, `✗` failed.
 - Ratings use a dot scale, `●●●○○`. Say under it that more dots is better.
+- A `diff` block pairs each removed line with the line that replaces it, `-` first and `+`
+  right under it. Show whole lines and never cut one with `...`. Leave unchanged lines out.
 - Progress uses a bar with the count, `■■▣□□□ 2 of 6`.
 - Color carries meaning, never decoration. In plain text it comes from a `diff` fence (red for
   removed, green for added) and from a fence tagged with its language. Never use emoji for
@@ -198,3 +201,14 @@ Offer a page when any of these is true:
 Make the offer the `**Next**` line, in these words: "Want this as a page?" The page is a Claude
 artifact, or the equivalent in Cursor or Codex. Build it only after the reader says yes. When the
 client has no page tool, offer a single HTML file instead.
+
+## Before you send
+
+Read the reply once more and fix what fails:
+
+1. Does the first line start with a verdict word, and the last with `**Next**`?
+2. Is there a blank line between every two label lines?
+3. Is every sentence a label line, a bullet, or inside a visual? Cut or move the rest.
+4. Count the words outside bullets, visuals, and code. Over 60: cut the longest label line first.
+5. Is every text visual at most 40 columns wide, and every table at most 3 columns?
+6. Does every `diff` pair its lines and show them whole?
