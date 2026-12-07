@@ -1,12 +1,14 @@
 ---
 name: jsdoc
-description: Writes or reviews TypeScript JSDoc with the house format, tag order, and @example styles. Use when adding or checking doc comments on exports, options, or public APIs, or when asked to document a TypeScript file.
+description: Writes or reviews TypeScript JSDoc with the house format, tag order, and @example styles. Use when adding or checking doc comments on exports, options, or public APIs, or when asked to document a TypeScript file. For a docs page, use `documentation`.
+argument-hint: "[file]"
 ---
 
 # JSDoc
 
-Write doc comments that say what a member does, in a shape TypeScript does not already give. With no
-file named, take the exports in the `git` skill's scope.
+Write doc comments that say what a member does, in a shape TypeScript does not already give.
+
+Input: a file, or nothing for the `git` skill's scope.
 
 ## 1. Decide whether a member needs one
 

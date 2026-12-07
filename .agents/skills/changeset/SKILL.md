@@ -1,12 +1,15 @@
 ---
 name: changeset
 description: Writes or reviews a Changesets release note with the right semver bump. Use before committing a change to a versioned package, when asked to add, write, or check a changeset, or before a PR that needs one.
+argument-hint: "[patch|minor|major]"
 ---
 
 # Changeset
 
 A changeset is the release note for a change. Its reader is upgrading a package, not reviewing
 the diff.
+
+Input: `patch`, `minor`, or `major`, or nothing.
 
 ## 1. Decide whether one is needed
 

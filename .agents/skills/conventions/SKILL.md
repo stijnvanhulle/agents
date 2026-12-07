@@ -1,12 +1,15 @@
 ---
 name: conventions
-description: Loads the house rule file for the code at hand (TypeScript, Vue, React, tests, markdown) and applies its Avoid and Prefer pairs. Use when writing or reviewing code, tests, or markdown, or when asked whether something follows the house style.
+description: Loads the house rule file for the code at hand (TypeScript, Vue, React, tests, markdown) and applies its Avoid and Prefer pairs. Use when writing or reviewing code, tests, or markdown, or when asked whether something follows the house style. For prose, use `humanizer`.
+argument-hint: "[file or path]"
 ---
 
 # Conventions
 
 The files in `rules/` are the house style, one file per kind of code. Load only the files the
 work touches. When a rule conflicts with the project's `AGENTS.md`, the project wins.
+
+Input: a file or path, or nothing for the `git` skill's scope.
 
 ## 1. Load by context
 
@@ -35,9 +38,8 @@ Avoid and Prefer pair per rule. Open only the example files for the constructs y
 
 - Writing: follow the index, and open a group's examples before you write that construct for
   the first time in a session.
-- Reviewing: with no file named, take the files in the `git` skill's scope. Open the examples for
-  each group the diff touches. Report code that matches `Avoid`, and quote the `Prefer` side as the
-  fix.
+- Reviewing: open the examples for each group the diff touches. Report code that matches
+  `Avoid`, and quote the `Prefer` side as the fix.
 
 ## Output
 

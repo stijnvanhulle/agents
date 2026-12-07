@@ -1,5 +1,7 @@
 # AI writing patterns
 
+Contents: language, style, structure, content, communication.
+
 Phrase lists for each group in `SKILL.md`, with one before and after per group.
 
 ## Language

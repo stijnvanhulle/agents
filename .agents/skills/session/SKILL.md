@@ -8,6 +8,8 @@ description: Hands an independent task to its own session, or to a worktree-isol
 Give one independent task its own session, so the user can open, steer, and review it apart from
 this one.
 
+Input: the independent tasks to hand off.
+
 ## 1. Decide what gets a session
 
 A task gets a session when it ends in something of its own, such as a branch, a PR, or a report,

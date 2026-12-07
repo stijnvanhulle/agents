@@ -1,6 +1,7 @@
 ---
 name: gate
 description: Reviews a PR, MR, or local change and acts only on the findings the user picks, or takes your own branch to merge-ready and opens its PR or MR. Use when asked to review a PR or MR or if one is ready to merge, and before the first commit of work that ends in a commit, push, or PR, including a session told to push to a branch.
+argument-hint: "[#12 | !12 | request URL | in folder]"
 ---
 
 # Gate
@@ -9,6 +10,9 @@ Two modes for a pull request or merge request. Review judges a request someone o
 want checked before merging, and acts only on what the user picks. Open PR takes your own branch
 to merge-ready and opens the request, in order. `main` stands for the default branch, as the
 `git` skill's step 1 defines it.
+
+Input: a request (`#12`, `!12`, or a URL) to review, `in <folder>`, a note for the PR body, or
+nothing.
 
 ## Review
 
@@ -76,12 +80,12 @@ long, cut background, not sections. Run `humanizer` over the prose.
 
 Before asking to push, confirm that these hold, or that only the bump question is open:
 
-- the branch name has the shape, or the branch was assigned or already pushed
-- the full check scripts ran and passed
-- the `changeset` skill ran, or the diff needs no changeset
-- each commit holds one logical change
-- `deslop` ran on the code and `humanizer` on the PR body
-- the diff stays in scope: no drive-by refactors and no force-push
+- [ ] the branch name has the shape, or the branch was assigned or already pushed
+- [ ] the full check scripts ran and passed
+- [ ] the `changeset` skill ran, or the diff needs no changeset
+- [ ] each commit holds one logical change
+- [ ] `deslop` ran on the code and `humanizer` on the PR body
+- [ ] the diff stays in scope: no drive-by refactors and no force-push
 
 Run any step that did not run. When you cannot, stop and name the skipped steps instead of
 pushing.

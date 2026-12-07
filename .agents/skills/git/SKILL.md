@@ -1,11 +1,15 @@
 ---
 name: git
 description: Picks the diff a review or audit covers, the uncommitted changes or the branch against the default branch, and names the default branch. Use when a skill needs to know which changes to check, or whether the base is main or master.
+user-invocable: false
+allowed-tools: Bash(git diff *) Bash(git status *) Bash(git log *) Bash(git rev-parse *) Bash(git symbolic-ref *)
 ---
 
 # Git
 
 The changes an audit covers, and the branch they are measured against. Other skills point here.
+
+Input: a file or path, `in <folder>`, or nothing.
 
 ## 1. Default branch
 

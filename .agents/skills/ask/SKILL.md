@@ -7,6 +7,8 @@ description: Asks the user to decide through the native picker, or a lettered li
 
 Put a decision to the user and wait for the answer before the step it decides.
 
+Input: the decisions to put to the user, each with its options.
+
 ## 1. Pick the tool
 
 Use the first one the session has. Never call a tool that is not available.

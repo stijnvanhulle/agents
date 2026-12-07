@@ -1,5 +1,8 @@
 # Nuxt Content patterns
 
+Contents: frontmatter, elements, install the package, code block labels, option reference, shared
+content.
+
 Which elements a Nuxt Content site with Nuxt UI's MDC components uses, as kubb.dev does. The
 site's own `docs/README.md` wins when it differs. The `comark` skill
 ([syntax guide](https://comark.dev/.well-known/skills/comark/references/markdown-syntax.md))

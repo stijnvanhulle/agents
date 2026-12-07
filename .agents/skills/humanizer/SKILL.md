@@ -1,12 +1,14 @@
 ---
 name: humanizer
-description: Finds AI writing tells and applies only the rewrites the user confirms, or fixes them in place in text the agent wrote in the same task. Use on docs, comments, PR text, changesets, and any prose before it ships, or when asked whether text sounds generated.
+description: Finds AI writing tells and applies only the rewrites the user confirms, or fixes them in place in text the agent wrote in the same task. Use on docs, comments, PR text, changesets, and any prose before it ships, or when asked whether text sounds generated. For code or a diff, use `deslop`.
+argument-hint: "[file or path]"
 ---
 
 # Humanizer
 
-Make prose read as if a person who knows the subject wrote it. When no text or file is given, check
-the prose the `git` skill's scope changes.
+Make prose read as if a person who knows the subject wrote it.
+
+Input: text, a file or path, or nothing for the `git` skill's scope.
 
 ## 1. Mark the tells
 

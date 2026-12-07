@@ -1,11 +1,14 @@
 ---
 name: brain-note
 description: Saves a conversation recap or an idea as a dated note in a chosen GitHub repository. Use when asked to note, save, remember, jot down, or recap something for later.
+argument-hint: "[owner/repo] [idea]"
 ---
 
 # Brain note
 
 Append a dated entry to a notes repository on GitHub.
+
+Input: an optional `owner/repo` and idea.
 
 ## 1. Pick the repository
 

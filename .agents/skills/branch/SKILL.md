@@ -1,11 +1,14 @@
 ---
 name: branch
 description: Names and creates a git branch from a GitHub, GitLab, ClickUp, or Jira issue, or from a plain description. Use before starting work on an issue, including a request to fix an issue by number or URL, or whenever asked to start, cut, or name a branch.
+argument-hint: "[issue reference or what the work is]"
 ---
 
 # Branch
 
 Cut one local branch per issue, named so the reference and the work are searchable.
+
+Input: an issue reference or a description of the work.
 
 ## 1. Read the source
 

@@ -8,10 +8,10 @@ This repository distributes shared AI development workflows for Claude Code, Cur
 - `tools/claude/` packages Claude commands, a subagent, output styles, a session-start hook for the
   always-on convention rules, and shared skills.
 - `tools/cursor/` packages Cursor commands, rules, a subagent, and shared skills.
-- `tools/codex/` packages Codex prompts and shared skills.
+- `tools/codex/` packages shared skills for Codex.
 - Root marketplace manifests expose the provider packages.
-- `scripts/agentFiles.ts` checks command and rule parity, and that the three copies of the `house`
-  style (Claude output style, Cursor rule, Codex skill) share one body.
+- `scripts/agentFiles.ts` checks command and rule parity, that the three copies of the `house`
+  style (Claude output style, Cursor rule, Codex skill) share one body, and each skill's shape.
 - `scripts/syncPluginVersion.mjs` copies Changesets versions into plugin manifests.
 - `scripts/tagRelease.mjs` creates one `agents@X.Y.Z` git tag from those versions.
 
@@ -32,12 +32,26 @@ pnpm release
 
 ## Changes
 
-Run `pnpm agent-files` after changing commands or convention rules. Add a changeset for any
+Run `pnpm agent-files` after changing skills, commands, or convention rules. Add a changeset for any
 user-visible plugin change. The three plugin packages are a fixed group and receive the same
 version.
 
 Do not edit manifest versions by hand. Changesets updates package versions and
 `scripts/syncPluginVersion.mjs` updates the manifests.
+
+## Skill shape
+
+A skill is `.agents/skills/<name>/SKILL.md`. Its `name` is the folder name, and its `description`
+is third person: what it does, then when to use it, and when not to. Parts, in order:
+
+1. `# Title` and a short purpose.
+2. `Input:` the arguments it takes, or `none`.
+3. Numbered `## 1. Step` headings.
+4. `## Output`, what the skill ends with.
+
+Supporting files sit in `references/`, one level deep and linked from `SKILL.md`. A reference
+over 100 lines starts with a `Contents:` line. `house` (a style) and `gate` (two modes) are the
+listed exceptions. `pnpm agent-files` checks all of this.
 
 ## Rules
 

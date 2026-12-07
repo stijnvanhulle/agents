@@ -1,16 +1,18 @@
 ---
 name: backlog
 description: Triages recent GitHub, GitLab, ClickUp, or Jira issues, then implements the confirmed ones in isolated worktrees. Use when asked to work through, triage, or pick up a list of open issues, or which issues are worth doing.
+argument-hint: "[github|gitlab|clickup|jira] [count]"
 ---
 
 # Backlog
 
 Turn a list of open issues into a triage table and, for the confirmed ones, one branch each.
 
+Input: `<source> [count]`, with count defaulting to 10.
+
 ## 1. Pick the source
 
-The input is `<source> [count]`, with count defaulting to 10. Without a source, use the `ask`
-skill: GitHub, GitLab, ClickUp, or Jira.
+Without a source, use the `ask` skill: GitHub, GitLab, ClickUp, or Jira.
 
 | Source | Latest N issues |
 | --- | --- |
