@@ -354,18 +354,16 @@ export const register: Register = on => {
             {request.state !== 'open' && <Text dimColor>· {request.state}</Text>}
           </Box>
         )}
-        {/* One push chip: what waits on the remote and whether a push may go this turn. Locked, a tap asks to push. */}
+        {/* One push chip: what waits on the remote, locked until a yes in this turn. Locked, a tap asks to push. */}
         {feature && (feature.unpushed > 0 || canPush) && (canPush ? (
-          <Box flexDirection="row" flexShrink={0} gap={1}>
-            <Text dimColor>{waiting}</Text>
-            <Text bold color="success">
-              open
-            </Text>
-          </Box>
+          <Text color="success">🔓 {waiting}</Text>
         ) : (
-          <Button key="push" plain onPress={() => $.prompt.submit({ text: `Push \`${feature.branch}\`.`, asUser: true })}>
-            <Text dimColor>{waiting}</Text> <Text bold>locked</Text>
-          </Button>
+          <Button
+            key="push"
+            plain
+            label={`🔒 ${waiting}`}
+            onPress={() => $.prompt.submit({ text: `Push \`${feature.branch}\`.`, asUser: true })}
+          />
         ))}
         <Box flexGrow={1} />
         {/* One tight group at the right edge: the desktop draws native buttons with their own padding. */}

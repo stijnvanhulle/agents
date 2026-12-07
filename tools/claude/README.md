@@ -39,8 +39,8 @@ every minute while checks run.
 | Branch chip | Branch and unpushed commits. Red on `main` or `master` |
 | Diff scope chip | Files and lines `gate` would review. Amber over 400 changed lines |
 | PR and CI chip | `#12` or `!12` as a link, with the checks or the pipeline |
-| Push chip | Commits waiting for the remote, `locked` until you say yes to a push in this turn |
-| Buttons | `Gate`, `Open PR`, `Draft`, and `Push` |
+| Push button | Commits waiting for the remote, such as `🔒 2 to push`. A tap asks to push, and it turns into a green `🔓` after your yes in this turn |
+| Buttons | `Gate`, `Open PR` (until the branch has a request), and `Draft` |
 
 The `Draft` button opens a pane with the issue draft. The model fills it with the `show_draft`
 tool right before it asks, so you read the whole draft while the picker is open.
@@ -50,8 +50,9 @@ The guards deny the tool call and say why:
 - **Push guard:** holds `git push` until a picker answer starts with `Push`, you tap `Push`, or
   you type "push" in that turn. Pushes to `main` or `master` stay blocked after a yes.
 - **Main guard:** blocks `git commit` on the default branch.
-- **Tracker guard:** holds `gh issue`, `glab issue`, and the Jira write tools until a picker
-  answer starts with `Create` or `Post`. One create per yes.
+- **Tracker guard:** holds `gh issue`, `glab issue`, `acli jira`, `jira issue`, Jira REST
+  writes, and the Jira write tools until a picker answer starts with `Create it` or `Post it`.
+  One create per yes.
 
 Run its tests with `claude plugin test tools/claude`.
 
