@@ -5,7 +5,7 @@
 export type Scope = { files: number; added: number; removed: number }
 
 /**
- * The repo state the band draws, read from `git status` in the session folder.
+ * The repo state the band draws, read from `git status` in the folder the band follows.
  */
 export type Git = {
   /**
@@ -69,6 +69,11 @@ export type Band = {
    */
   isExpanded: boolean
   decisions: Array<Decision>
+  /**
+   * The folder the band reads when the agent works outside the session folder, such as another
+   * worktree, or null for the session folder.
+   */
+  dir: string | null
 }
 
 declare module 'claude-code' {

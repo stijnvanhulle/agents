@@ -14,7 +14,7 @@ type McpWrite = { tool: string; operation: string; method: unknown }
 const PANE = 'agents-draft'
 const DECISIONS_PANE = 'agents-decisions'
 const DRAFT_TOOL = 'mcp__agents__show_draft'
-const EMPTY: Band = { git: null, request: null, draft: null, pushBranch: null, isExpanded: false, decisions: [] }
+const EMPTY: Band = { git: null, request: null, draft: null, pushBranch: null, isExpanded: false, decisions: [], dir: null }
 const band = atom({ plugin: 'agents', key: 'band' } as const, EMPTY)
 
 // Jira, GitHub, and GitLab tools that write an issue or a comment on one.
@@ -29,6 +29,8 @@ const LARGE = 400
 // Commands that write a commit on the current branch.
 const COMMITTING = new Set(['commit', 'merge', 'cherry-pick', 'revert', 'am'])
 const BRANCH_FLAGS = new Set(['-c', '-C', '-b', '-B', '--create', '--force-create'])
+// `git worktree add` options that take the next word as their value.
+const WORKTREE_VALUE_OPTIONS = new Set(['-b', '-B', '--reason'])
 // Words before "push" that make a message a no.
 const NOT_PUSH = /\b(?:don't|do not|never|no|not|wait)\b[^.?!]{0,20}\bpush/i
 
@@ -208,10 +210,22 @@ async function readRequest($: EngineInterface, cwd: string): Promise<Request | n
   return json ? parseGithubPr(json) : null
 }
 
+// The folder the band reads: where the agent last committed, pushed, or switched branches, or the session folder.
+async function bandDir($: EngineInterface): Promise<string> {
+  return (await read($, band)).dir ?? (await $.session.cwd())
+}
+
 async function refresh($: EngineInterface, withRequest: boolean) {
-  const cwd = await $.session.cwd()
   const before = await read($, band)
+  const cwd = before.dir ?? (await $.session.cwd())
   const git = await readGit($, cwd)
+  // A followed folder that git can't read any more, such as a removed worktree, hands the band back to the session folder.
+  if (git === null && before.dir) {
+    await update($, band, b => ({ ...b, dir: null }))
+
+    return refresh($, true)
+  }
+
   const isNewBranch = git?.branch !== before.git?.branch
   const hasRequest = git !== null && !git.isProtected && git.branch !== ''
 
@@ -257,6 +271,45 @@ function movedTo({ sub, args }: GitCall): string | null | undefined {
   const name = args.find(arg => !arg.startsWith('-'))
 
   return sub === 'switch' && name !== undefined ? name : null
+}
+
+// The folder a `git worktree add` call creates, from the words after `add`.
+function worktreePath(args: Array<string>): string | undefined {
+  return args.find((arg, index) => !arg.startsWith('-') && !WORKTREE_VALUE_OPTIONS.has(args[index - 1] ?? ''))
+}
+
+// The folder a shell line leaves the agent working in: where its last commit, push, rebase, or branch switch ran, or the folder its last `git worktree add` created.
+function workDirOf({ calls, cwd, home }: Omit<GitCheck, 'pushBranch'>): string | undefined {
+  const dirs = calls.flatMap(call => {
+    const dir = resolveDir({ dir: call.dir, cwd, home })
+    if (call.sub === 'worktree' && call.args[0] === 'add') {
+      const path = worktreePath(call.args.slice(1))
+
+      return path === undefined ? [] : [resolveDir({ dir: path, cwd: dir, home })]
+    }
+
+    const isWork = COMMITTING.has(call.sub) || call.sub === 'push' || call.sub === 'rebase' || movedTo(call) !== undefined
+
+    return isWork ? [dir] : []
+  })
+
+  return dirs.at(-1)
+}
+
+// Points the band at the folder the agent works in, or back at the session folder when it is that one.
+async function follow($: EngineInterface, dir: string | undefined) {
+  if (dir === undefined) {
+    return
+  }
+
+  const cwd = await $.session.cwd()
+  const next = dir === cwd ? null : dir
+  if ((await read($, band)).dir === next) {
+    return
+  }
+
+  await update($, band, b => ({ ...b, dir: next }))
+  await refresh($, true)
 }
 
 // Why a shell line's commits or pushes are held, or undefined to let it run. A branch an earlier call in the line moves to counts for the calls after it.
@@ -333,7 +386,7 @@ function waitingLabel(feature: Git | null): string {
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
-    await update($, band, b => ({ ...b, pushBranch: null }))
+    await update($, band, b => ({ ...b, pushBranch: null, dir: null }))
     await $.tool
       .register({
         name: 'show_draft',
@@ -369,7 +422,7 @@ export const register: Register = on => {
   on('prompt.submit', async ($, e, next) => {
     if (isPerson(e)) {
       resetTurn()
-      const pushBranch = isPushYes(e.text) ? (branchIn(e.text) ?? (await currentBranch($, await $.session.cwd())) ?? null) : null
+      const pushBranch = isPushYes(e.text) ? (branchIn(e.text) ?? (await currentBranch($, await bandDir($))) ?? null) : null
       await update($, band, b => ({ ...b, pushBranch }))
     }
 
@@ -398,7 +451,7 @@ export const register: Register = on => {
     const push = answers.find(([, label]) => /^push\b/i.test(label))
     if (push) {
       const [question, label] = push
-      const pushBranch = branchIn(`${label} ${question}`) ?? (await currentBranch($, await $.session.cwd())) ?? null
+      const pushBranch = branchIn(`${label} ${question}`) ?? (await currentBranch($, await bandDir($))) ?? null
       await update($, band, b => ({ ...b, pushBranch }))
     }
 
@@ -414,8 +467,9 @@ export const register: Register = on => {
     const cwd = await $.session.cwd()
     const home = (await $.env.get('HOME')) ?? ''
     const { pushBranch = null } = await read($, band)
+    const calls = gitCalls(e.command)
 
-    const denied = await gitDenial($, { calls: gitCalls(e.command), cwd, home, pushBranch })
+    const denied = await gitDenial($, { calls, cwd, home, pushBranch })
     if (denied) {
       return { deny: denied }
     }
@@ -434,6 +488,7 @@ export const register: Register = on => {
     const ran = await next(e)
     if (ran.deny === undefined && ran.isError !== true) {
       await afterWrites($, found.writes)
+      await follow($, workDirOf({ calls, cwd, home }))
     }
 
     return ran
@@ -567,7 +622,7 @@ export const register: Register = on => {
 
     // Other mods share this slot: theirs draw below ours. next(e) rejects only when nothing answers beneath.
     const below = await next(e).catch(() => undefined)
-    const { git, request, draft, pushBranch = null, isExpanded, decisions = [] } = await read($, band)
+    const { git, request, draft, pushBranch = null, isExpanded, decisions = [], dir = null } = await read($, band)
     const { Box, Button, Link, Text } = $.ui.resolve(e)
     // The terminal has no Svg, so it spells the lock out.
     const Svg = e.surface === 'terminal' ? undefined : $.ui.resolve(e).Svg
@@ -582,6 +637,9 @@ export const register: Register = on => {
     const hasDetails = feature !== null || (git !== null && (git.ahead > 0 || git.scope.files > 0))
     const isOpen = hasDetails && isExpanded === true
     const branchName = git?.branch || 'detached HEAD'
+    // Outside the session folder, the band names the folder it follows, and Gate and Open PR work there.
+    const folder = dir?.split('/').filter(Boolean).at(-1)
+    const where = dir ? `in ${dir}` : ''
     const dot = <Text color={dotColor(git)}>●</Text>
 
     const mine = (
@@ -596,11 +654,13 @@ export const register: Register = on => {
                   label={`${branchName}, ${isOpen ? 'hide' : 'show'} the details row`}
                   onPress={() => update($, band, b => ({ ...b, isExpanded: !b.isExpanded }))}
                 >
-                  {dot} <Text bold>{branchName}</Text>
+                  {dot} {folder ? <Text dimColor>{folder} </Text> : null}
+                  <Text bold>{branchName}</Text>
                 </Button>
               ) : (
                 <Box flexDirection="row" gap={1}>
                   {dot}
+                  {folder && <Text dimColor>{folder}</Text>}
                   <Text bold>{branchName}</Text>
                 </Box>
               )}
@@ -617,9 +677,9 @@ export const register: Register = on => {
           <Box flexGrow={1} />
           {/* One tight group at the right edge: the desktop draws native buttons with their own padding. */}
           <Box flexDirection="row" alignItems="center" gap="xs">
-            {git && <Button key="gate" plain label="Gate" onPress={() => $.command.run({ command: 'agents:gate', args: '' })} />}
+            {git && <Button key="gate" plain label="Gate" onPress={() => $.command.run({ command: 'agents:gate', args: where })} />}
             {feature && request === null && (
-              <Button key="open-pr" plain label="Open PR" onPress={() => $.command.run({ command: 'agents:create-pr', args: '' })} />
+              <Button key="open-pr" plain label="Open PR" onPress={() => $.command.run({ command: 'agents:create-pr', args: where })} />
             )}
             {draft && <Button key="draft" plain label="Draft" onPress={() => $.ui.open({ id: PANE, title: 'Draft' })} />}
           </Box>
