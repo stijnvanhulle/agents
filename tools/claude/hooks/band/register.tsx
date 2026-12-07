@@ -324,6 +324,7 @@ export const register: Register = on => {
     const { Box, Button, Link, Text } = $.ui.resolve(e)
     const lines = git ? git.scope.added + git.scope.removed : 0
     const feature = git !== null && !git.isDefault ? git : null
+    const waiting = feature === null || feature.unpushed === 0 ? 'push' : feature.hasUpstream ? `${feature.unpushed} to push` : 'not pushed'
     const ciColor =
       request?.ci === 'passed' ? 'success' : request?.ci === 'failed' ? 'error' : request?.ci === 'running' ? 'warning' : undefined
 
@@ -353,17 +354,19 @@ export const register: Register = on => {
             {request.state !== 'open' && <Text dimColor>· {request.state}</Text>}
           </Box>
         )}
-        {/* One push chip: what waits on the remote, and whether a push may go this turn. */}
-        {feature && (feature.unpushed > 0 || canPush) && (
+        {/* One push chip: what waits on the remote and whether a push may go this turn. Locked, a tap asks to push. */}
+        {feature && (feature.unpushed > 0 || canPush) && (canPush ? (
           <Box flexDirection="row" flexShrink={0} gap={1}>
-            <Text dimColor>
-              {feature.unpushed === 0 ? 'push' : feature.hasUpstream ? `${feature.unpushed} to push` : 'not pushed'}
-            </Text>
-            <Text bold color={canPush ? 'success' : undefined}>
-              {canPush ? 'open' : 'locked'}
+            <Text dimColor>{waiting}</Text>
+            <Text bold color="success">
+              open
             </Text>
           </Box>
-        )}
+        ) : (
+          <Button key="push" plain onPress={() => $.prompt.submit({ text: `Push \`${feature.branch}\`.`, asUser: true })}>
+            <Text dimColor>{waiting}</Text> <Text bold>locked</Text>
+          </Button>
+        ))}
         <Box flexGrow={1} />
         {/* One tight group at the right edge: the desktop draws native buttons with their own padding. */}
         <Box flexDirection="row" alignItems="center" gap="xs">
@@ -372,9 +375,6 @@ export const register: Register = on => {
             <Button key="open-pr" plain label="Open PR" onPress={() => $.command.run({ command: 'agents:create-pr', args: '' })} />
           )}
           {draft && <Button key="draft" plain label="Draft" onPress={() => $.ui.open({ id: PANE, title: 'Draft' })} />}
-          {feature && !canPush && feature.unpushed > 0 && (
-            <Button key="push" plain label="Push" onPress={() => $.prompt.submit({ text: `Push \`${feature.branch}\`.`, asUser: true })} />
-          )}
         </Box>
       </Box>
     )
