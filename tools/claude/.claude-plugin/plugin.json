@@ -17,5 +17,6 @@
     "changesets",
     "skills",
     "conventions"
-  ]
+  ],
+  "types": "./hooks/band/types.d.ts"
 }

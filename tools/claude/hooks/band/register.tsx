@@ -1,0 +1,368 @@
+import { atom, read, update } from 'claude-code'
+import type { EngineInterface, PromptSubmitInput, Register } from 'claude-code'
+
+import { gitCalls, parseGithubPr, parseGitlabMr, parseShortstat, parseStatus, pushTargets, trackerWrite } from './git'
+import type { Band, Draft, Git, Request } from './types'
+
+const PANE = 'agents-draft'
+const DRAFT_TOOL = 'mcp__agents__show_draft'
+const EMPTY: Band = { git: null, request: null, draft: null, canPush: false }
+const band = atom({ plugin: 'agents', key: 'band' } as const, EMPTY)
+
+// Jira, GitHub, and GitLab tools that write an issue or a comment on one.
+const TRACKER_TOOL =
+  /^mcp__.+__(createJiraIssue|editJiraIssue|addCommentToJiraIssue|addOrEditJiraIssueComment|transitionJiraIssue|issue_write|create_issue|update_issue|add_issue_comment|create_issue_note)$/
+// shortcut: 400 changed lines marks a large diff. Make it an option if that misfires.
+const LARGE = 400
+
+const CREATE_HELD = 'agents: issue create held. Show the draft and ask with the `ask` skill first.'
+const WRITE_HELD = 'agents: issue change held. Ask with the `ask` skill first.'
+const PUSH_HELD =
+  'agents: push held. Ask with the `ask` skill and name the branch. An answer that starts with "Push", or the person typing push, opens it for this turn.'
+
+const isProtected = (branch: string, base: string) => branch === base || branch === 'main' || branch === 'master'
+
+// A turn the person started: typed, sent from a phone, or a band button they pressed.
+const isPerson = (e: PromptSubmitInput) =>
+  e.isMeta !== true &&
+  (e.origin.kind === 'composer' || e.origin.kind === 'bridge' || (e.origin.kind === 'plugin' && e.origin.asUser === true))
+
+// shortcut: a regex reading of "push", so "push it" opens and "don't push" does not. The picker is the main road.
+const saysPush = (text: string) => /\bpush\b/i.test(text) && !/\b(don'?t|do not|never|no|not)\b[^.?!]{0,20}\bpush/i.test(text)
+
+// The picker's answers, one label each, multi-select ones split at commas.
+function answersOf(ran: unknown): string[] {
+  const answers = (ran as { result?: { answers?: Record<string, unknown> } }).result?.answers ?? {}
+
+  return Object.values(answers).flatMap(answer => (typeof answer === 'string' ? answer.split(/,\s*/) : []))
+}
+
+async function run($: EngineInterface, argv: string[], cwd: string) {
+  const ran = await $.process.run(argv, { cwd, timeoutMs: 15_000 }).catch(() => undefined)
+
+  return ran?.exitCode === 0 ? ran.stdout : undefined
+}
+
+async function defaultBranch($: EngineInterface, cwd: string) {
+  const head = await run($, ['git', 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD'], cwd)
+
+  return head?.trim().replace(/^origin\//, '') || 'main'
+}
+
+async function readGit($: EngineInterface, cwd: string): Promise<Git | null> {
+  const text = await run($, ['git', 'status', '--porcelain=v2', '--branch'], cwd)
+  if (text === undefined) {
+    return null
+  }
+
+  const status = parseStatus(text)
+  const base = await defaultBranch($, cwd)
+  const unpushed = status.hasUpstream
+    ? status.ahead
+    : Number((await run($, ['git', 'rev-list', '--count', `origin/${base}..HEAD`], cwd))?.trim() ?? 0)
+  const isDirty = status.changed + status.untracked > 0
+  const stat = parseShortstat((await run($, ['git', 'diff', '--shortstat', isDirty ? 'HEAD' : `origin/${base}...HEAD`], cwd)) ?? '')
+
+  return {
+    branch: status.branch,
+    base,
+    isDefault: isProtected(status.branch, base),
+    hasUpstream: status.hasUpstream,
+    unpushed,
+    scope: { kind: isDirty ? 'changes' : 'branch', ...stat, files: stat.files + status.untracked },
+  }
+}
+
+// shortcut: a remote with "gitlab" in its address goes to glab, the rest to gh. Self-hosted GitLab under another name shows no chip.
+async function readRequest($: EngineInterface, cwd: string): Promise<Request | null> {
+  const remote = (await run($, ['git', 'remote', 'get-url', 'origin'], cwd)) ?? ''
+  if (/gitlab/i.test(remote)) {
+    const json = await run($, ['glab', 'mr', 'view', '--output', 'json'], cwd)
+
+    return json ? parseGitlabMr(json) : null
+  }
+
+  const json = await run($, ['gh', 'pr', 'view', '--json', 'number,url,state,statusCheckRollup'], cwd)
+
+  return json ? parseGithubPr(json) : null
+}
+
+async function refresh($: EngineInterface, withRequest: boolean) {
+  const cwd = await $.session.cwd()
+  const before = await read($, band)
+  const git = await readGit($, cwd)
+  const isNewBranch = git?.branch !== before.git?.branch
+  const request =
+    git === null || git.isDefault ? null : withRequest || isNewBranch ? await readRequest($, cwd) : before.request
+
+  await update($, band, b => ({ ...b, git, request }))
+}
+
+function resolveDir(dir: string | undefined, cwd: string, home: string) {
+  if (dir === undefined) {
+    return cwd
+  }
+
+  return dir.startsWith('/') ? dir : dir.startsWith('~') ? `${home}${dir.slice(1)}` : `${cwd}/${dir}`
+}
+
+function toDraft(input: Record<string, unknown>): Draft {
+  const fields = typeof input.fields === 'object' && input.fields !== null ? (input.fields as Record<string, unknown>) : {}
+
+  return {
+    where: String(input.where ?? ''),
+    title: String(input.title ?? ''),
+    fields: Object.fromEntries(Object.entries(fields).map(([name, value]) => [name, String(value)])),
+    body: String(input.body ?? ''),
+  }
+}
+
+// Issue yes answers and issue creates in this turn: one create per yes. A reload starts them over, which only holds more.
+const turn = { yeses: 0, creates: 0 }
+
+const heldWrite = (kind: 'create' | 'write') =>
+  kind === 'create' ? (turn.creates < turn.yeses ? undefined : CREATE_HELD) : turn.yeses > 0 ? undefined : WRITE_HELD
+
+async function afterWrite($: EngineInterface, kind: 'create' | 'write') {
+  if (kind === 'create') {
+    turn.creates += 1
+    await update($, band, b => ({ ...b, draft: null }))
+    await $.ui.close({ id: PANE }).catch(() => undefined)
+  }
+}
+
+export const register: Register = on => {
+  on('session.start', async ($, e, next) => {
+    await update($, band, b => ({ ...b, canPush: false }))
+    await $.tool
+      .register({
+        name: 'show_draft',
+        description:
+          'Shows an issue draft in the Draft pane beside the chat, so the person can read all of it while the picker is open. Call it right before you ask to create. It creates nothing.',
+        isReadOnly: true,
+        // In the prompt's tool list, not behind ToolSearch, so the issue skill's ask step finds it without a skill change.
+        isDeferred: false,
+        inputSchema: {
+          type: 'object',
+          properties: {
+            where: { type: 'string', description: 'Tracker and project, such as owner/repo or Jira WC.' },
+            title: { type: 'string' },
+            fields: {
+              type: 'object',
+              additionalProperties: { type: 'string' },
+              description: 'Type, labels, priority, and other fields, by name.',
+            },
+            body: { type: 'string', description: 'The body as markdown.' },
+          },
+          required: ['where', 'title', 'body'],
+        },
+      })
+      .catch(() => $.ui.status('agents band: the Draft tool did not register'))
+    void refresh($, true).catch(() => undefined)
+    $.clock.every(60_000, () => {
+      void read($, band)
+        .then(b => refresh($, b.request?.ci === 'running'))
+        .catch(() => undefined)
+    })
+
+    return next(e)
+  })
+
+  on('prompt.submit', async ($, e, next) => {
+    if (isPerson(e)) {
+      turn.yeses = /\b(create|post) it\b/i.test(e.text) ? 1 : 0
+      turn.creates = 0
+      const canPush = saysPush(e.text)
+      await update($, band, b => ({ ...b, canPush }))
+    }
+
+    return next(e)
+  }).catch(($, e, next) => next(e))
+
+  on('turn.complete', async ($, e, next) => {
+    if (e.agentId === undefined) {
+      void refresh($, true).catch(() => undefined)
+    }
+
+    return next(e)
+  })
+
+  on('tool.call', { tool: 'AskUserQuestion' }, async ($, e, next) => {
+    const ran = await next(e)
+    const answers = answersOf(ran)
+    turn.yeses += answers.filter(answer => /^(create|post)\b/i.test(answer)).length
+    if (answers.some(answer => /^push\b/i.test(answer))) {
+      await update($, band, b => ({ ...b, canPush: true }))
+    }
+
+    return ran
+  }).catch(($, e, next) => next(e))
+
+  on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
+    const cwd = await $.session.cwd()
+    const home = (await $.env.get('HOME')) ?? ''
+    const { canPush } = await read($, band)
+
+    for (const call of gitCalls(e.command).filter(call => call.sub === 'commit' || call.sub === 'push')) {
+      const dir = resolveDir(call.dir, cwd, home)
+      const current = (await run($, ['git', 'branch', '--show-current'], dir))?.trim() ?? ''
+      const base = await defaultBranch($, dir)
+
+      if (call.sub === 'commit' && isProtected(current, base)) {
+        $.ui.toast(`Commit blocked on ${current}. Branch first.`)
+
+        return { deny: `agents: no commits on ${current}. Create a branch first with the \`branch\` skill.` }
+      }
+      if (call.sub === 'push' && pushTargets(call.args, current).some(target => target === '*' || isProtected(target, base))) {
+        return { deny: `agents: pushes to ${base}, main, or master are blocked, even with a yes. Push a feature branch.` }
+      }
+      if (call.sub === 'push' && !canPush) {
+        return { deny: PUSH_HELD }
+      }
+    }
+    if (/\bglab\s+mr\s+create\b.*\s--push\b/.test(e.command) && !canPush) {
+      return { deny: PUSH_HELD }
+    }
+
+    const write = trackerWrite(e.command)
+    const held = write && heldWrite(write)
+    if (held) {
+      $.ui.toast('Issue write blocked. Confirm the draft first.')
+
+      return { deny: held }
+    }
+
+    const ran = await next(e)
+    if (write && ran.deny === undefined && ran.isError !== true) {
+      await afterWrite($, write)
+    }
+
+    return ran
+  }).catch(($, e, next) => {
+    if (next.called) {
+      return next(e)
+    }
+
+    // A failed guard holds only the commands it guards.
+    return /\b(push|commit|issue)\b/.test(e.command) ? { deny: 'agents: the band guard failed, so the command is held.' } : next(e)
+  })
+
+  on('tool.call', { tool: TRACKER_TOOL }, async ($, e, next) => {
+    const input = e as unknown as Record<string, unknown>
+    const isCreate = /__(createJiraIssue|create_issue)$/.test(e.tool) || (e.tool.endsWith('__issue_write') && input.method === 'create')
+    const write = isCreate ? 'create' : 'write'
+    const held = heldWrite(write)
+    if (held) {
+      $.ui.toast('Issue write blocked. Confirm the draft first.')
+
+      return { deny: held }
+    }
+
+    const ran = await next(e)
+    if (ran.deny === undefined && ran.isError !== true) {
+      await afterWrite($, write)
+    }
+
+    return ran
+  }).catch(($, e, next) => (next.called ? next(e) : { deny: 'agents: the band guard failed, so the issue write is held.' }))
+
+  on('tool.call', { tool: DRAFT_TOOL }, async ($, e) => {
+    const draft = toDraft(e as unknown as Record<string, unknown>)
+    await update($, band, b => ({ ...b, draft }))
+    const opened = await $.ui.open({ id: PANE, title: 'Draft' }).catch(() => undefined)
+
+    return {
+      result: opened?.isPlaced
+        ? 'Shown in the Draft pane. Ask with the picker next.'
+        : 'Saved. The Draft button on the band opens it. Ask with the picker next.',
+    }
+  }).catch(() => ({ result: 'The Draft pane failed. Show the draft in the chat, then ask with the picker.' }))
+
+  on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
+    const { Box, Button, Markdown, Text } = $.ui.resolve(e)
+    const { draft } = await read($, band)
+
+    if (draft === null) {
+      return <Text dimColor>No draft yet. The issue skill shows one here before it asks.</Text>
+    }
+
+    return (
+      <Box flexDirection="column" gap={1}>
+        <Text dimColor>{draft.where}</Text>
+        <Text bold>{draft.title}</Text>
+        {Object.entries(draft.fields).map(([name, value]) => (
+          <Box key={name} flexDirection="row" gap={1}>
+            <Text dimColor>{name}</Text>
+            <Text>{value}</Text>
+          </Box>
+        ))}
+        {Markdown ? <Markdown text={draft.body} /> : <Text>{draft.body}</Text>}
+        <Button key="close" label="Close" role="dismiss" onPress={() => $.ui.close({ id: PANE })} />
+      </Box>
+    )
+  })
+
+  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    if (e.props.hasSurvey) {
+      return next(e)
+    }
+
+    // Other mods share this slot: theirs draw below ours. next(e) rejects only when nothing answers beneath.
+    const below = await next(e).catch(() => undefined)
+    const { git, request, draft, canPush } = await read($, band)
+    const { Box, Button, Link, Text } = $.ui.resolve(e)
+    const lines = git ? git.scope.added + git.scope.removed : 0
+    const feature = git !== null && !git.isDefault ? git : null
+    const ciColor =
+      request?.ci === 'passed' ? 'success' : request?.ci === 'failed' ? 'error' : request?.ci === 'running' ? 'warning' : undefined
+
+    const mine = (
+      <Box flexDirection="row" alignItems="center" gap={2} width={e.props.bodyColumns}>
+        {git && (
+          <Text color={git.isDefault ? 'error' : undefined}>
+            ⎇ {git.branch}
+            {git.unpushed > 0 ? ` ↑${git.unpushed}` : ''}
+            {feature && !feature.hasUpstream ? ' not pushed' : ''}
+          </Text>
+        )}
+        {git && git.scope.files > 0 && (
+          <Text color={lines > LARGE ? 'warning' : undefined}>
+            {git.scope.files} files +{git.scope.added} −{git.scope.removed}{' '}
+            {git.scope.kind === 'changes' ? 'uncommitted' : `vs ${git.base}`}
+          </Text>
+        )}
+        {request && (
+          <Box flexDirection="row" gap={1}>
+            <Link href={request.url} label={request.ref} />
+            {request.checks !== '' && <Text color={ciColor}>{request.checks}</Text>}
+            {request.state !== 'open' && <Text dimColor>{request.state}</Text>}
+          </Box>
+        )}
+        {feature && (
+          <Text color={canPush ? 'success' : undefined} dimColor={!canPush}>
+            push {canPush ? 'open' : 'locked'}
+          </Text>
+        )}
+        <Box flexGrow={1} />
+        {git && <Button key="gate" plain label="Gate" onPress={() => $.command.run({ command: 'agents:gate', args: '' })} />}
+        {feature && request === null && (
+          <Button key="open-pr" plain label="Open PR" onPress={() => $.command.run({ command: 'agents:create-pr', args: '' })} />
+        )}
+        <Button key="issue" plain label="Issue" onPress={() => $.prompt.fill({ text: '/agents:create-issue ', mode: 'replace' })} />
+        {draft && <Button key="draft" plain label="Draft" onPress={() => $.ui.open({ id: PANE, title: 'Draft' })} />}
+        {feature && !canPush && (feature.unpushed > 0 || !feature.hasUpstream) && (
+          <Button key="push" plain label="Push" onPress={() => $.prompt.submit({ text: `Push \`${feature.branch}\`.`, asUser: true })} />
+        )}
+      </Box>
+    )
+
+    return below ? (
+      <Box flexDirection="column">
+        {mine}
+        {below}
+      </Box>
+    ) : (
+      mine
+    )
+  }).catch(($, e, next) => next(e))
+}
