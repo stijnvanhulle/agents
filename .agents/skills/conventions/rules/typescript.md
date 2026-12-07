@@ -34,7 +34,20 @@ Pairs: `examples/typescript/control-flow.md`
 - A ternary is the only inline conditional, one level deep. Extract a helper for anything
   nested.
 - Compute a `const` once instead of reassigning a `let`.
+
+## Breathing room
+
+Pairs: `examples/typescript/breathing-room.md`
+
+- Group a function body into steps, such as read, compute, and write, with one blank line
+  between steps.
+- Keep the lines of one step together: consecutive `const` lines, consecutive calls, a `const`
+  with the `if` that checks it, and one-line guards.
 - Put a blank line before a `return` that follows another statement.
+- Put a blank line after a multi-line block, such as an `if`, a loop, or a `try`, before the
+  next statement.
+- Put a blank line after the imports, around every function and class, and between class
+  methods. Keep class fields together.
 
 ## Types
 

@@ -19,6 +19,8 @@ Pairs: `examples/testing/writing.md`
 - Name the outer `describe` after the unit under test, and nest at most one level.
 - Import every Vitest API from `'vitest'`. Do not rely on globals.
 - Build test data with a local factory that takes `overrides: Partial<T> = {}`.
+- Put a blank line between cases and before the first `expect` of a case. Keep consecutive
+  `expect` lines together.
 - Add or update focused tests for every behavior change and refactor.
 - Test observable behavior, including logs, errors, authorization decisions, and protocol
   messages, not private details.

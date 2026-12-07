@@ -64,5 +64,32 @@ const other = { root: '.', input: { path: 'petStore.yaml' }, output: { path: 'di
 function makeConfig(overrides: Partial<Config> = {}): Config {
   return { root: '.', input: { path: 'petStore.yaml' }, output: { path: 'gen' }, plugins: [], ...overrides }
 }
+
 const other = makeConfig({ output: { path: 'dist' } })
+```
+
+Put a blank line between cases and before the first `expect` of a case. Keep consecutive `expect`
+lines together.
+
+```ts
+// Avoid
+it('applies follow to union members of an enum-like union', () => {
+  const status = createSchema({ type: 'enum', name: 'Status', enumValues: ['a'] })
+  const union = createSchema({ type: 'union', members: [refTo(status), refTo(status)] })
+  expect(is(union, 'enumLike')).toBe(false)
+
+  expect(is(union, 'enumLike', { follow: ['ref'] })).toBe(true)
+})
+it('stops on a ref cycle', () => {})
+
+// Prefer
+it('applies follow to union members of an enum-like union', () => {
+  const status = createSchema({ type: 'enum', name: 'Status', enumValues: ['a'] })
+  const union = createSchema({ type: 'union', members: [refTo(status), refTo(status)] })
+
+  expect(is(union, 'enumLike')).toBe(false)
+  expect(is(union, 'enumLike', { follow: ['ref'] })).toBe(true)
+})
+
+it('stops on a ref cycle', () => {})
 ```

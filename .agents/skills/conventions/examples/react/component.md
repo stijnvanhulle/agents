@@ -50,3 +50,39 @@ function FileImport(props: FileImportProps): ReactNode {}
 
 File.Import = FileImport
 ```
+
+Order a component body: hooks and derived values, effects, handlers, then the `return`. Put a
+blank line around each effect and each handler.
+
+```tsx
+// Avoid
+export function InviteDialog({ teamId, onClose }: InviteDialogProps): ReactNode {
+  const { t } = useTranslation()
+  function handleSubmit() {
+    if (isValid) onClose()
+  }
+  const [email, setEmail] = useState('')
+  const isValid = email.includes('@')
+  useEffect(() => {
+    setEmail('')
+  }, [teamId])
+  return <EmailDialog title={t('invite')} value={email} onChange={setEmail} onSubmit={handleSubmit} />
+}
+
+// Prefer
+export function InviteDialog({ teamId, onClose }: InviteDialogProps): ReactNode {
+  const { t } = useTranslation()
+  const [email, setEmail] = useState('')
+  const isValid = email.includes('@')
+
+  useEffect(() => {
+    setEmail('')
+  }, [teamId])
+
+  function handleSubmit() {
+    if (isValid) onClose()
+  }
+
+  return <EmailDialog title={t('invite')} value={email} onChange={setEmail} onSubmit={handleSubmit} />
+}
+```
