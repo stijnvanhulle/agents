@@ -2,11 +2,12 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, PromptSubmitInput, Register } from 'claude-code'
 
 import { gitCalls, parseGithubPr, parseGitlabMr, parseShortstat, parseStatus, pushTargets, trackerWrite } from './git'
-import type { Band, Draft, Git, Request } from './types'
+import type { Band, Decision, Draft, Git, Request } from './types'
 
 const PANE = 'agents-draft'
+const DECISIONS_PANE = 'agents-decisions'
 const DRAFT_TOOL = 'mcp__agents__show_draft'
-const EMPTY: Band = { git: null, request: null, draft: null, canPush: false, isExpanded: false }
+const EMPTY: Band = { git: null, request: null, draft: null, canPush: false, isExpanded: false, decisions: [] }
 const band = atom({ plugin: 'agents', key: 'band' } as const, EMPTY)
 
 // Jira, GitHub, and GitLab tools that write an issue or a comment on one.
@@ -43,6 +44,26 @@ function answersOf(ran: unknown): string[] {
   const answers = (ran as { result?: { answers?: Record<string, unknown> } }).result?.answers ?? {}
 
   return Object.values(answers).flatMap(answer => (typeof answer === 'string' ? answer.split(/,\s*/) : []))
+}
+
+type Asked = { question: string; header?: string; options?: Array<{ label: string; description?: string }> }
+
+// The questions a picker left unanswered. A typed reply or a request for another round answers them all.
+function skippedOf(questions: Asked[], ran: unknown): Decision[] {
+  const result = (ran as { result?: { answers?: Record<string, unknown>; response?: string; followUp?: boolean } }).result
+  if (result === undefined || Boolean(result.response) || result.followUp === true) {
+    return []
+  }
+
+  const answers = result.answers ?? {}
+
+  return questions
+    .filter(({ question }) => typeof answers[question] !== 'string' || answers[question] === '')
+    .map(({ question, header = '', options = [] }) => ({
+      question,
+      header,
+      options: options.map(({ label, description }) => (description ? { label, description } : { label })),
+    }))
 }
 
 async function run($: EngineInterface, argv: string[], cwd: string) {
@@ -204,6 +225,12 @@ export const register: Register = on => {
       await update($, band, b => ({ ...b, canPush: true }))
     }
 
+    // A question asked again replaces its open decision: gone when answered, back when skipped again.
+    const questions = ((e as unknown as { questions?: Asked[] }).questions ?? []).filter(asked => typeof asked.question === 'string')
+    const asked = new Set(questions.map(({ question }) => question))
+    const skipped = skippedOf(questions, ran)
+    await update($, band, b => ({ ...b, decisions: [...(b.decisions ?? []).filter(({ question }) => !asked.has(question)), ...skipped] }))
+
     return ran
   }).catch(($, e, next) => next(e))
 
@@ -319,6 +346,45 @@ export const register: Register = on => {
     )
   })
 
+  on('ui.render', { component: 'Pane', requestId: DECISIONS_PANE }, async ($, e) => {
+    const { Box, Button, Text } = $.ui.resolve(e)
+    const decisions = (await read($, band)).decisions ?? []
+
+    if (decisions.length === 0) {
+      return <Text dimColor>No open decisions. A picker question you skip shows up here.</Text>
+    }
+
+    return (
+      <Box flexDirection="column" gap={1}>
+        {decisions.map(({ question, header, options }) => (
+          <Box key={question} flexDirection="column">
+            {header !== '' && <Text dimColor>{header}</Text>}
+            <Text bold>{question}</Text>
+            {options.map(({ label, description }) => (
+              <Box key={label} flexDirection="row" gap={1}>
+                <Text>· {label}</Text>
+                {description && <Text dimColor>{description}</Text>}
+              </Box>
+            ))}
+            <Box flexDirection="row" gap={1}>
+              <Button
+                key={`ask:${question}`}
+                label="Ask again"
+                onPress={() => $.prompt.submit({ text: `Ask me again with the picker: "${question}"`, asUser: true })}
+              />
+              <Button
+                key={`drop:${question}`}
+                label="Drop"
+                onPress={() => update($, band, b => ({ ...b, decisions: (b.decisions ?? []).filter(open => open.question !== question) }))}
+              />
+            </Box>
+          </Box>
+        ))}
+        <Button key="close" label="Close" role="dismiss" onPress={() => $.ui.close({ id: DECISIONS_PANE })} />
+      </Box>
+    )
+  })
+
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.props.hasSurvey) {
       return next(e)
@@ -326,7 +392,7 @@ export const register: Register = on => {
 
     // Other mods share this slot: theirs draw below ours. next(e) rejects only when nothing answers beneath.
     const below = await next(e).catch(() => undefined)
-    const { git, request, draft, canPush, isExpanded } = await read($, band)
+    const { git, request, draft, canPush, isExpanded, decisions = [] } = await read($, band)
     const { Box, Button, Link, Text } = $.ui.resolve(e)
     // The terminal has no Svg, so it spells the lock out.
     const Svg = e.surface === 'terminal' ? undefined : $.ui.resolve(e).Svg
@@ -364,6 +430,14 @@ export const register: Register = on => {
                 </Box>
               )}
             </Box>
+          )}
+          {/* Stays on the main row, so a skipped question shows while the details row is hidden. */}
+          {decisions.length > 0 && (
+            <Button key="decisions" plain onPress={() => $.ui.open({ id: DECISIONS_PANE, title: 'Decisions' })}>
+              <Text color="warning">
+                {decisions.length} {decisions.length === 1 ? 'decision' : 'decisions'}
+              </Text>
+            </Button>
           )}
           <Box flexGrow={1} />
           {/* One tight group at the right edge: the desktop draws native buttons with their own padding. */}

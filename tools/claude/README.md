@@ -37,6 +37,7 @@ every minute while checks run.
 | Part | What it shows or does |
 | --- | --- |
 | Branch chip | The branch, with a dot that is red on `main` or `master`. A tap shows or hides the details row below it, hidden by default |
+| Decisions chip | Main row: picker questions you skipped, such as `2 decisions`. A tap opens a pane where each one has `Ask again` and `Drop` |
 | Ahead count | Details row: commits ahead of the default branch |
 | Diff scope chip | Details row: files and lines `gate` would review. Amber over 400 changed lines |
 | PR and CI chip | `#12` or `!12` as a link, with the checks or the pipeline |

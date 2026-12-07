@@ -255,6 +255,36 @@ describe('band', () => {
     await ui.unmount()
   })
 
+  test('a skipped picker question shows as a decision until it is dropped or answered', async ($, on) => {
+    world(on, FEATURE)
+    // The mock picker answers every question but the ones in `skip`.
+    const skip = new Set(['Lock style?', 'Push now?'])
+    on('tool.call', { tool: 'AskUserQuestion' }, ($, e: { questions: Array<{ question: string }> }) => {
+      const answered = e.questions.filter(({ question }) => !skip.has(question))
+
+      return { result: { answers: Object.fromEntries(answered.map(({ question }) => [question, 'Yes'])) }, text: '' } as never
+    })
+    const pick = (question: string) => ({ question, header: 'Pick', multiSelect: false, options: [{ label: 'Yes', description: 'Do it' }, { label: 'No' }] })
+    const askAbout = (...questions: string[]) => $.tool.call({ tool: 'AskUserQuestion', questions: questions.map(pick) } as never)
+
+    await askAbout('Which one?', 'Lock style?', 'Push now?')
+    const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+    expect((await ui.find({ type: 'Text', text: '2 decisions' }))?.props.color).toBe('warning')
+
+    const pane = await $.ui.mount({ ...PANE, requestId: 'agents-decisions', surface: 'desktop' })
+    expect(await pane.find({ type: 'Text', text: 'Which one?' })).toBeUndefined()
+    expect(await pane.find({ type: 'Text', text: 'Lock style?' })).toBeDefined()
+    expect(await pane.find({ type: 'Text', text: 'Do it' })).toBeDefined()
+    await pane.press({ key: 'drop:Lock style?' })
+    expect(await ui.find({ type: 'Text', text: '1 decision' })).toBeDefined()
+
+    skip.clear()
+    await askAbout('Push now?')
+    expect(await ui.find({ key: 'decisions' })).toBeUndefined()
+    await pane.unmount()
+    await ui.unmount()
+  })
+
   test('the Draft tool fills the pane', async ($, on) => {
     world(on, FEATURE)
     on('ui.open', () => ({ value: { isPlaced: true } }))

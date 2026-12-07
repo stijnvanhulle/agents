@@ -40,6 +40,11 @@ export type Request = { ref: string; url: string; state: string; ci: Ci; checks:
  */
 export type Draft = { where: string; title: string; fields: Record<string, string>; body: string }
 
+/**
+ * A picker question the person left unanswered, kept until it is asked again or dropped.
+ */
+export type Decision = { question: string; header: string; options: Array<{ label: string; description?: string }> }
+
 export type Band = {
   git: Git | null
   request: Request | null
@@ -52,6 +57,7 @@ export type Band = {
    * The request and push row under the branch is shown. A tap on the branch toggles it.
    */
   isExpanded: boolean
+  decisions: Decision[]
 }
 
 declare module 'claude-code' {
