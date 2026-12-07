@@ -5,7 +5,7 @@
 Claude Code gets an agents band above the prompt, with a Draft pane and guards on push, commit, and issue writes.
 
 - Shows the branch, what `gate` would review, and the branch's pull request or merge request as a link with its checks.
-- Adds `Gate`, `Open PR`, and `Draft` buttons, plus a `Push` button that shows what waits behind a lock until you say yes.
+- Adds `Gate`, `Open PR`, and `Draft` buttons, plus a `Push` button that shows what waits, with a lock icon until you say yes.
 - Adds a `show_draft` tool that puts an issue draft in a pane while the picker asks.
 - Holds `git push` until you say yes in that turn, and blocks pushes to `main` or `master` even after a yes.
 - Blocks `git commit` on the default branch.

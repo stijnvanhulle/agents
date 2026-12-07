@@ -17,6 +17,12 @@ const EXECUTE_TOOL = /^mcp__.+__(executeWrite|executeDestructive)$/
 // shortcut: 400 changed lines marks a large diff. Make it an option if that misfires.
 const LARGE = 400
 
+// Line icons beside the Push button. Surfaces draw an Svg as an image, so the strokes carry a fixed color that reads on light and dark.
+const LOCK_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#8b93a1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
+const UNLOCK_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#3fa66b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.8"/></svg>'
+
 const CREATE_HELD = 'agents: issue create held. Show the draft and ask with the `ask` skill first.'
 const WRITE_HELD = 'agents: issue change held. Ask with the `ask` skill first.'
 const PUSH_HELD =
@@ -322,6 +328,8 @@ export const register: Register = on => {
     const below = await next(e).catch(() => undefined)
     const { git, request, draft, canPush } = await read($, band)
     const { Box, Button, Link, Text } = $.ui.resolve(e)
+    // The terminal has no Svg, so it spells the lock out.
+    const Svg = e.surface === 'terminal' ? undefined : $.ui.resolve(e).Svg
     const lines = git ? git.scope.added + git.scope.removed : 0
     const feature = git !== null && !git.isDefault ? git : null
     const waiting = feature === null || feature.unpushed === 0 ? 'push' : feature.hasUpstream ? `${feature.unpushed} to push` : 'not pushed'
@@ -355,16 +363,21 @@ export const register: Register = on => {
           </Box>
         )}
         {/* One push chip: what waits on the remote, locked until a yes in this turn. Locked, a tap asks to push. */}
-        {feature && (feature.unpushed > 0 || canPush) && (canPush ? (
-          <Text color="success">🔓 {waiting}</Text>
-        ) : (
-          <Button
-            key="push"
-            plain
-            label={`🔒 ${waiting}`}
-            onPress={() => $.prompt.submit({ text: `Push \`${feature.branch}\`.`, asUser: true })}
-          />
-        ))}
+        {feature && (feature.unpushed > 0 || canPush) && (
+          <Box flexDirection="row" alignItems="center" flexShrink={0} gap={1}>
+            {Svg && <Svg source={canPush ? UNLOCK_SVG : LOCK_SVG} alt={canPush ? 'Push open' : 'Push locked'} width={14} height={14} />}
+            {canPush ? (
+              <Text color="success">{Svg ? waiting : `${waiting} open`}</Text>
+            ) : (
+              <Button
+                key="push"
+                plain
+                label={Svg ? waiting : `${waiting} locked`}
+                onPress={() => $.prompt.submit({ text: `Push \`${feature.branch}\`.`, asUser: true })}
+              />
+            )}
+          </Box>
+        )}
         <Box flexGrow={1} />
         {/* One tight group at the right edge: the desktop draws native buttons with their own padding. */}
         <Box flexDirection="row" alignItems="center" gap="xs">

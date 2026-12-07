@@ -202,11 +202,24 @@ describe('band', () => {
     expect(await ui.find({ type: 'Text', text: '2 files' })).toBeDefined()
     expect((await ui.find({ type: 'Text', text: '+10' }))?.props.color).toBe('success')
     expect((await ui.find({ type: 'Text', text: '−2' }))?.props.color).toBe('error')
-    expect((await ui.find({ key: 'push' }))?.props.label).toBe('🔒 2 to push')
+    expect((await ui.find({ key: 'push' }))?.props.label).toBe('2 to push locked')
     expect((await ui.find({ type: 'Link' }))?.props.href).toBe(PR.url)
     expect((await ui.find({ type: 'Text', text: /checks/ }))?.text).toBe('1/2 checks')
     expect(await ui.find({ key: 'gate' })).toBeDefined()
     expect(await ui.find({ key: 'open-pr' })).toBeUndefined()
+    await ui.unmount()
+  })
+
+  test('the desktop draws a lock icon beside the Push button', async ($, on) => {
+    const clock = world(on, FEATURE)
+    on('tool.register', () => ({ value: { tool: 'mcp__agents__show_draft', dispose: async () => undefined } }) as never)
+    on('session.start', ($, e) => ({ cwd: e.cwd }))
+    await $.session.start({ cwd: '/repo', surface: 'desktop', isInteractive: true } as never)
+    await clock.settle()
+
+    const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+    expect((await ui.find({ type: 'Svg' }))?.props.alt).toBe('Push locked')
+    expect((await ui.find({ key: 'push' }))?.props.label).toBe('2 to push')
     await ui.unmount()
   })
 
