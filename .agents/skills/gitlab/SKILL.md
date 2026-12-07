@@ -26,9 +26,8 @@ branch's merge request.
 | Triage | `glab issue update 12 --label <label>` |
 | Comment | `glab issue note 12 --message "<text>"` |
 
-GitLab has no issue types or project fields, so Priority and Effort go in the body. A create, a
-triage edit, or a comment goes through the `issue` skill, which cleans the text with `humanizer`
-and asks before the write.
+GitLab has no issue types or project fields, so Priority and Effort go in the body. Create,
+triage, or comment through the `issue` skill.
 
 ## 3. Merge requests
 
