@@ -1,5 +1,13 @@
 # @stijnvanhulle/codex-plugin
 
+## 2.18.1
+
+### Patch Changes
+
+- [#91](https://github.com/stijnvanhulle/agents/pull/91) [`1e61d77`](https://github.com/stijnvanhulle/agents/commit/1e61d7703d48a07d302d13d882f2f253d842e241) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - `create-pr` reuses an open request for the same work instead of opening a new one.
+
+- [#93](https://github.com/stijnvanhulle/agents/pull/93) [`a81870e`](https://github.com/stijnvanhulle/agents/commit/a81870eb32be192efff393fc1b75d90ebd56c8df) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - The house style asks for the picker when its last `Next` line asks the user to decide, instead of ending on a sentence.
+
 ## 2.18.0
 
 ### Minor Changes

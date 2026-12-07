@@ -1,6 +1,6 @@
 {
   "name": "@stijnvanhulle/claude-plugin",
-  "version": "2.18.0",
+  "version": "2.18.1",
   "private": true,
   "description": "Shared Claude Code agents, skills, rules, and output styles.",
   "license": "MIT"

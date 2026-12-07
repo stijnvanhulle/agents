@@ -1,5 +1,21 @@
 # @stijnvanhulle/claude-plugin
 
+## 2.18.1
+
+### Patch Changes
+
+- [#88](https://github.com/stijnvanhulle/agents/pull/88) [`73e140c`](https://github.com/stijnvanhulle/agents/commit/73e140c9cb7915e65ff94f1bceaebda4a251df9c) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - The agents band's details row starts under the branch name instead of left of the status dot.
+
+- [#92](https://github.com/stijnvanhulle/agents/pull/92) [`b539dcd`](https://github.com/stijnvanhulle/agents/commit/b539dcd8a46846ee68e0bc2baf8fa8425607560d) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - The agents band's details row starts under the first letter of the branch name, not a few pixels past it.
+
+- [#90](https://github.com/stijnvanhulle/agents/pull/90) [`c8e34a5`](https://github.com/stijnvanhulle/agents/commit/c8e34a5b504428b858fc21e0814a0948b189d790) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - The agents band's diff chip is a filled pill, so it no longer stands three lines tall.
+
+- [#91](https://github.com/stijnvanhulle/agents/pull/91) [`1e61d77`](https://github.com/stijnvanhulle/agents/commit/1e61d7703d48a07d302d13d882f2f253d842e241) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - The agents band no longer draws hover hints, since the desktop never showed them, and its diff chip has no border or fill.
+
+- [#91](https://github.com/stijnvanhulle/agents/pull/91) [`1e61d77`](https://github.com/stijnvanhulle/agents/commit/1e61d7703d48a07d302d13d882f2f253d842e241) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - `create-pr` reuses an open request for the same work instead of opening a new one.
+
+- [#93](https://github.com/stijnvanhulle/agents/pull/93) [`a81870e`](https://github.com/stijnvanhulle/agents/commit/a81870eb32be192efff393fc1b75d90ebd56c8df) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - The house style asks for the picker when its last `Next` line asks the user to decide, instead of ending on a sentence.
+
 ## 2.18.0
 
 ### Minor Changes
