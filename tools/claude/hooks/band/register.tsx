@@ -459,7 +459,7 @@ export const register: Register = on => {
               <Box
                 flexDirection="row"
                 alignItems="center"
-                gap={1}
+                gap={Svg ? 'xs' : 1}
                 {...(Svg ? { borderStyle: 'round', borderDimColor: true, paddingX: 'sm' as const } : {})}
               >
                 {Svg && <Svg source={FILE_SVG} alt="Changed files" width={13} height={13} />}
