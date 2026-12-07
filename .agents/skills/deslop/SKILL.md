@@ -67,4 +67,5 @@ per file. Every other finding gets its own question, grouped by kind of fix, as 
 
 The `ask` detail blocks, one per finding, with the rung or tell as the problem. Never a prose
 summary. End with one bullet for what you checked and found fine. After applying, one bullet per
-change and one per skipped finding.
+change and one per skipped finding. End by proposing `humanizer` when prose changed, otherwise
+`changeset`.

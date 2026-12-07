@@ -50,4 +50,5 @@ run the `humanizer` tells over the prose and fix them in place.
 
 ## Output
 
-The page file. For a review: one bullet per finding, `path:line`, the rule, the change.
+The page file. For a review: one bullet per finding, `path:line`, the rule, the change. End by
+proposing `gate`.

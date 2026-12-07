@@ -86,4 +86,5 @@ Generate the schemas a `schemaName` include references.
 ## Output
 
 The file at `.changeset/<slug>.md`. For a review: the bump verdict, then one bullet per problem
-with what to change and why, then the rewritten file, or "bump and text are right".
+with what to change and why, then the rewritten file, or "bump and text are right". End by
+proposing `gate`.

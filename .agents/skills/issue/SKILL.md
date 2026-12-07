@@ -125,4 +125,4 @@ Effort in the body.
 
 Before the answer: the draft block, then the picker. After creating: one line with the issue URL,
 then type, labels, Priority, and Effort. When nothing was created: the draft, the create payload,
-and one line that says nothing was created.
+and one line that says nothing was created. After creating, end by proposing `branch`.

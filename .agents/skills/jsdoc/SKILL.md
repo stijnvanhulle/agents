@@ -37,4 +37,5 @@ information in the type itself.
 ## Output
 
 The doc comments in the file, or one line saying nothing needed one. For a review: one bullet per
-member, its name and what is missing or wrong.
+member, its name and what is missing or wrong. End by proposing `humanizer` for the comments you
+wrote.
