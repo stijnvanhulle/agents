@@ -39,7 +39,7 @@ git worktree add --no-track ../<repo>-<ISSUE-REF> -b <category>/<ISSUE-REF>_<bra
 ```
 
 Never share a branch or worktree between issues, and never touch `main`, which stands for the
-default branch as the `branch` skill's step 4 defines it. Remove the worktree of
+default branch as the `git` skill's step 1 defines it. Remove the worktree of
 work that is later skipped. A grouped session from the `session` skill brings its own worktree, so
 skip the command for it and put the branch name in its brief.
 

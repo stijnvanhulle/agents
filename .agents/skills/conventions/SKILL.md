@@ -35,8 +35,9 @@ Avoid and Prefer pair per rule. Open only the example files for the constructs y
 
 - Writing: follow the index, and open a group's examples before you write that construct for
   the first time in a session.
-- Reviewing: open the examples for each group the diff touches. Report code that matches
-  `Avoid`, and quote the `Prefer` side as the fix.
+- Reviewing: with no file named, take the files in the `git` skill's scope. Open the examples for
+  each group the diff touches. Report code that matches `Avoid`, and quote the `Prefer` side as the
+  fix.
 
 ## Output
 

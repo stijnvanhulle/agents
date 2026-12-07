@@ -5,7 +5,8 @@ description: Finds AI writing tells and applies only the rewrites the user confi
 
 # Humanizer
 
-Make prose read as if a person who knows the subject wrote it.
+Make prose read as if a person who knows the subject wrote it. When no text or file is given, check
+the prose the `git` skill's scope changes.
 
 ## 1. Mark the tells
 

@@ -5,7 +5,8 @@ description: Writes or reviews TypeScript JSDoc with the house format, tag order
 
 # JSDoc
 
-Write doc comments that say what a member does, in a shape TypeScript does not already give.
+Write doc comments that say what a member does, in a shape TypeScript does not already give. With no
+file named, take the exports in the `git` skill's scope.
 
 ## 1. Decide whether a member needs one
 

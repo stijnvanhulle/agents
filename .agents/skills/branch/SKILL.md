@@ -50,10 +50,7 @@ Examples: `hotfix/501_retry-queue-drops-jobs`, `feature/DEV-2048_add-dark-mode-t
 
 ## 4. Create it
 
-Branch from the default branch, `main` in the commands here. When
-`git symbolic-ref --short refs/remotes/origin/HEAD` prints another branch, such as `origin/master`,
-use its name without the `origin/` prefix (`master`) wherever this skill, `backlog`, `gate`,
-`github`, or `gitlab` says `main`:
+Branch from the default branch, `main` in the commands here, as the `git` skill's step 1 defines it:
 
 ```bash
 git status --short
