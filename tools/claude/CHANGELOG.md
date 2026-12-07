@@ -1,5 +1,61 @@
 # @stijnvanhulle/claude-plugin
 
+## 2.16.0
+
+### Minor Changes
+
+- [#70](https://github.com/stijnvanhulle/agents/pull/70) [`972eb50`](https://github.com/stijnvanhulle/agents/commit/972eb50a87ac3ffd6ff871f81281bcd1978fd23e) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - Claude Code gets an agents band above the prompt, with a Draft pane and guards on push, commit, and issue writes.
+  
+  - Shows the branch, what `gate` would review, and the branch's pull request or merge request as a link with its checks, on a second row that a tap on the branch shows or hides.
+  - Adds `Gate`, `Open PR`, and `Draft` buttons, plus a `Push` button that shows what waits, with a lock icon until you say yes.
+  - Adds a `show_draft` tool that puts an issue draft in a pane while the picker asks.
+  - Counts picker questions you skipped in a decisions chip, with a pane to ask one again or drop it.
+  - Holds `git push` and the tools that write files to a branch until you say yes for that branch in that turn, and blocks pushes to the default branch, `main`, or `master` even after a yes.
+  - Blocks commits, merges, cherry-picks, and reverts on the default branch.
+  - Holds issue creates and comments on GitHub, GitLab, and Jira until you confirm the draft: one create per `Create it`, one comment or edit per `Post it`. Deletes, transfers, and writes in a loop stay held.
+
+- [#70](https://github.com/stijnvanhulle/agents/pull/70) [`8451f56`](https://github.com/stijnvanhulle/agents/commit/8451f56440428c840d83d7ea3cd5bb462d7e42f9) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - Rename the `review` skill to `gate`, and have it review the smallest diff first.
+  
+  - Reviews a request's diff, the uncommitted changes, or the branch against `main`, whichever matches first.
+  - Reads whole files only when you ask for a full review, and judges only the lines the diff changes.
+  - Renames Ship mode to Open PR, and points `/create-pr`, `backlog`, `branch`, `deslop`, and `tech-debt` at the new names.
+  - Renames the `code-reviewer` subagent to `gate` for Claude Code and Cursor, and has it review the same scope.
+  
+  ```diff
+  - $agents:review [#12](https://github.com/stijnvanhulle/agents/issues/12)
+  + $agents:gate [#12](https://github.com/stijnvanhulle/agents/issues/12)
+  - @agent-agents:code-reviewer
+  + @agent-agents:gate
+  ```
+
+- [#70](https://github.com/stijnvanhulle/agents/pull/70) [`c6c0d74`](https://github.com/stijnvanhulle/agents/commit/c6c0d74e78dcb72c907c065ef200544c51c8138b) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - The `issue` skill and `/create-issue` show the whole draft and ask before anything reaches the tracker.
+  
+  - Runs `humanizer` over the title and body before you see the draft.
+  - Checks the title on its own, so it says what is wrong or what changes.
+  - Adds Jira notes on `contentFormat`, collapsed sections, and comments that cannot be deleted.
+  
+  ```diff
+  - Implement WebOTP
+  + Login page does not let the browser fill in the emailed code
+  ```
+
+- [#70](https://github.com/stijnvanhulle/agents/pull/70) [`ba70a47`](https://github.com/stijnvanhulle/agents/commit/ba70a47cf6e7bee1cecc45a31807be5d738b1b21) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - Replies write a pull request, merge request, or issue number as a link to its page.
+  
+  - The `github` and `gitlab` skills take the address from `gh` and `glab` output, so a self-hosted host works too.
+  
+  ```diff
+  - [#65](https://github.com/stijnvanhulle/agents/issues/65)
+  + [#65](https://github.com/owner/repo/pull/65)
+  - !65
+  + [!65](https://gitlab.com/group/project/-/merge_requests/65)
+  ```
+
+- [#70](https://github.com/stijnvanhulle/agents/pull/70) [`5baa554`](https://github.com/stijnvanhulle/agents/commit/5baa554be23cb1268f566397d362bf56063e8dfa) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - Add the `session` skill, which hands an independent task to its own session with a brief that stands alone.
+  
+  - Starts a session grouped under the current one in Claude Desktop, and a worktree-isolated subagent in Claude Code and Cursor.
+  - Gives the brief six parts: background, task, where, leave alone, done, and report.
+  - `backlog` hands each confirmed issue to its own session through this skill.
+
 ## 2.15.0
 
 ### Minor Changes
