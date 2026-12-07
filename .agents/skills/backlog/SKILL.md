@@ -46,7 +46,7 @@ work that is later skipped.
 
 In Claude Code and Cursor, run one worktree-isolated subagent per issue, in parallel unless one
 depends on another. Elsewhere, work through the worktrees yourself, one issue at a time. Either
-way, work each issue from its issue data, branch, and worktree, following the `review` skill's
+way, work each issue from its issue data, branch, and worktree, following the `gate` skill's
 ship mode with checks and a changeset, and stop before the push. When all finish, ask with the
 `ask` skill which branches to push, one question per branch, and push only those.
 
