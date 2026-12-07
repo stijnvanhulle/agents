@@ -46,6 +46,9 @@ switch of their own.
 | Push button | Details row: commits waiting for the remote, such as `2 to push`, beside a lock icon. A tap is your yes to push that branch in this turn, and the lock opens green. The terminal writes `locked` and `open` |
 | Buttons | `Gate`, `Open PR` until the branch has a request, and `Draft` once a draft exists |
 
+Hover the branch, the diff pill, or a button for a hint: why the dot has its color, what the diff
+counts, and what the button does. The mobile app has no hover, so it shows no hints.
+
 The `Draft` button opens a pane with the issue draft. The model fills it with the `show_draft`
 tool right before it asks, so you read the whole draft while the picker is open.
 

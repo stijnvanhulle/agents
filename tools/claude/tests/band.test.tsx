@@ -224,12 +224,12 @@ describe('band', () => {
 
     // Collapsed by default: the details row is hidden.
     expect(await ui.find({ type: 'Text', text: '2 ahead' })).toBeUndefined()
-    expect(await ui.find({ type: 'Text', text: '2 files' })).toBeUndefined()
+    expect(await ui.find({ type: 'Text', text: /^2 files$/ })).toBeUndefined()
     expect(await ui.find({ type: 'Link' })).toBeUndefined()
 
     await ui.press({ key: 'branch' })
     expect(await ui.find({ type: 'Text', text: '2 ahead' })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: '2 files' })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /^2 files$/ })).toBeDefined()
     expect((await ui.find({ type: 'Text', text: '+10' }))?.props.color).toBe('success')
     expect((await ui.find({ type: 'Text', text: '−2' }))?.props.color).toBe('error')
     expect((await ui.find({ type: 'Link' }))?.props.href).toBe(PR.url)
@@ -253,6 +253,26 @@ describe('band', () => {
     expect(await ui.find({ type: 'Text', text: 'no PR yet' })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: 'nothing to push' })).toBeDefined()
     expect(await ui.find({ key: 'push' })).toBeUndefined()
+    await ui.unmount()
+  })
+
+  test('hides a hint for each control until the pointer is over it', async ($, on) => {
+    const clock = world(on, FEATURE)
+    on('tool.register', () => ({ value: { tool: 'mcp__agents__show_draft', dispose: async () => undefined } }) as never)
+    on('session.start', ($, e) => ({ cwd: e.cwd }))
+    await $.session.start({ cwd: '/repo', surface: 'desktop', isInteractive: true } as never)
+    await clock.settle()
+
+    const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+    await ui.press({ key: 'branch' })
+    // The mounted tree leaves out `hover`, so this checks that each hint is drawn hidden.
+    const hints = (await ui.findAll({ type: 'Box' })).filter(({ props }) => props.display === 'none')
+    expect(hints.map(({ text }) => text)).toEqual([
+      '2 files not committed. Tap to hide details',
+      'Review the uncommitted changes or the branch',
+      'Uncommitted changes Gate reviews',
+      'Tap to allow a push of feature/x in this turn',
+    ])
     await ui.unmount()
   })
 
