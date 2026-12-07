@@ -1,12 +1,15 @@
 ---
 name: changelog
 description: Turns commit history and changesets into user-facing release notes. Use when preparing a release, writing or updating a changelog, or asked what changed in a version.
+argument-hint: "[version or range]"
 ---
 
 # Changelog
 
 Turn commits and changesets into entries a package user can act on. Follow the repo's
 `docs/changelog.md` when it exists, otherwise [references/format.md](references/format.md).
+
+Input: a version or range, or nothing for the pending release.
 
 ## 1. Collect
 

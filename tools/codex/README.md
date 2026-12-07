@@ -22,6 +22,3 @@ Restart Codex or start a new session after installation.
   add this line to `~/.codex/AGENTS.md`: `Follow the $agents:house skill for every reply.`
 
 Codex has no subagent concept, so the Claude Code and Cursor `gate` subagent is not included.
-
-The `prompts` symlink mirrors Claude Code commands in the source tree. Codex loads the skills
-from this plugin, so those prompts do not appear as slash commands after installation.

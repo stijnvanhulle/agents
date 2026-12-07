@@ -1,12 +1,15 @@
 ---
 name: issue
 description: Drafts a GitHub, GitLab, or Jira issue with its type, labels, and fields set from real values, and creates or triages it only after the user confirms. Use when asked to open, file, or report an issue or bug, triage one issue, or turn a finding into a ticket.
+argument-hint: "[tracker] [what the issue is about]"
 ---
 
 # Issue
 
 File one issue that does one thing, with every field set from values the tracker actually has.
 Nothing reaches the tracker until the user says yes to the draft.
+
+Input: a tracker and what the issue is about, or an issue to triage.
 
 ## 1. Pick the tracker
 

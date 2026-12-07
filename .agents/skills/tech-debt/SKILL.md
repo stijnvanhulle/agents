@@ -1,17 +1,19 @@
 ---
 name: tech-debt
 description: Audits a whole codebase or module for tech debt and publishes the cited findings as a page. Use only when asked for a tech debt audit, a codebase health check, or an architecture or code quality review of a whole repo or module, not a diff or PR.
+argument-hint: "[path]"
 ---
 
 # Tech debt
 
 Audit the codebase as it is and publish the findings as a page. The audit changes no code and
-adds no file to the repo. The input is an optional path, such as `src/payments`, that scopes the
-audit to one module.
+adds no file to the repo.
 
 Every finding cites `path:line`. A finding without a citation is an impression, so leave it out.
 Read the code before you judge it, since a pattern that looks wrong alone may hold something up.
 Say what is broken without softening it, and write no praise to balance the list.
+
+Input: an optional path, such as `src/payments`, that scopes the audit to one module.
 
 ## 1. Orient
 

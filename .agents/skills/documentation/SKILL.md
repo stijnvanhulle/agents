@@ -1,11 +1,15 @@
 ---
 name: documentation
-description: Writes or reviews developer documentation in the project style with SEO guidance. Use when adding, changing, or removing content in a docs page, a README, an option or API description, a guide, a FAQ, or a blog post, even when the request only says "document this".
+description: Writes or reviews developer documentation in the project style with SEO guidance. Use when adding, changing, or removing content in a docs page, a README, an option or API description, a guide, a FAQ, or a blog post, even when the request only says "document this". For doc comments, use `jsdoc`.
+argument-hint: "[page or topic]"
 ---
 
 # Documentation
 
 Write a page a developer can skim and still find the answer.
+
+Input: a page or topic to write, a page to review, or nothing for the pages in the `git` skill's
+scope.
 
 ## 1. Find the target
 
@@ -13,8 +17,6 @@ Read the repo's `docs/README.md` and two existing pages near the new one, and fo
 they differ from this skill. Without a docs folder, default to the Nuxt Content reference. Name
 files in descriptive kebab-case (`multipart-form-data.md`, not `form.md`), since the name becomes
 the URL.
-
-For a review with no page named, take the changed pages from the `git` skill's scope.
 
 When a request removes or rewrites content across pages, list each passage first and use the
 `ask` skill for anything a reader relies on before you delete it.

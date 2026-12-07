@@ -1,12 +1,14 @@
 ---
 name: deslop
 description: Audits a diff or file for over-engineering and AI code and prose tells, then applies only confirmed fixes. Use when asked to clean up or simplify a diff or file, or when code looks generated. For a PR, `gate` runs it.
+argument-hint: "[file or path] [in folder]"
 ---
 
 # Deslop
 
-Find what a diff adds that the task did not need, and remove only what the user confirms. Take the
-diff from the `git` skill's scope.
+Find what a diff adds that the task did not need, and remove only what the user confirms.
+
+Input: a file or path, or nothing for the `git` skill's scope.
 
 ## 1. Walk the reuse-first ladder
 
