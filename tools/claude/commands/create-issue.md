@@ -4,5 +4,5 @@ description: Draft a GitHub or GitLab issue or a Jira ticket with the type, labe
 ---
 
 Draft an issue or ticket for `$ARGUMENTS`, following the `issue` skill.
-Treat the first argument as an optional tracker. Nothing reaches the tracker before your yes.
+Treat the first argument as an optional tracker. Create nothing before I say yes.
 Report the URL and fields set.

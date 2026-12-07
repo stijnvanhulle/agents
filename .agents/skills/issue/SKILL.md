@@ -110,8 +110,9 @@ change the draft, or stop. The draft is the detail block for that question:
 - After `Change the draft`, make the change, run step 5 again, and ask again.
 - When the answer is stop, or the question is skipped or unanswered, create nothing. Leave the
   draft in the reply and say that nothing was created.
-- A comment on a duplicate and a triage edit wait for the same yes, with the comment text or the
-  changed fields as the draft.
+- A comment on a duplicate and a triage edit wait for their own yes. Show the comment text or the
+  changed fields as the draft, and ask `Post it`, `Change the draft`, or `Stop`. One `Post it`
+  covers one comment or edit.
 
 ## 7. Create
 

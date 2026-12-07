@@ -15,7 +15,7 @@ Atlassian connectors differ: one takes `markdown` or `html`, another `markdown` 
 With `html`:
 
 - A collapsed section is `<details><summary>Title</summary>...</details>`.
-- Bold is `<strong>`. The connector rejects `<b>`.
+- Bold is `<strong>`. The `html` format rejects `<b>`.
 - A nested list inside `<details>` renders as written. A paragraph between two lists inside it
   gets glued to the list item above, so put that text in a list item.
 - When the connector has `getContentFormatGuide`, read it for panels, tables, and media.

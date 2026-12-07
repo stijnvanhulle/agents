@@ -37,8 +37,9 @@ title, body, linked issue, commits, open review threads, and CI status, and chec
 the description and commits against the diff.
 
 For a request on a clean working tree, check out its branch so the review can run the checks.
-Otherwise fetch the branch and read files with `git show origin/<branch>:<path>`. Write the diff
-to a file outside the working tree for the subagent.
+For a request on a dirty tree, fetch its branch and read files with
+`git show origin/<branch>:<path>`. Write the diff to a file outside the working tree for the
+subagent.
 
 ### 2. Run the passes
 
