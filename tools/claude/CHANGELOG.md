@@ -1,5 +1,13 @@
 # @stijnvanhulle/claude-plugin
 
+## 2.16.2
+
+### Patch Changes
+
+- [#75](https://github.com/stijnvanhulle/agents/pull/75) [`c2433d3`](https://github.com/stijnvanhulle/agents/commit/c2433d394aaa0ef90e5d97797d5d51515e57db27) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - The agents band follows the worktree the agent commits or pushes in, and runs Gate and Open PR there.
+
+- [#76](https://github.com/stijnvanhulle/agents/pull/76) [`4ad7110`](https://github.com/stijnvanhulle/agents/commit/4ad7110a74bbf434008bec227a57f777fcee8701) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - Skills ask clearer questions and handle repos on another host or test runner.
+
 ## 2.16.1
 
 ### Patch Changes
