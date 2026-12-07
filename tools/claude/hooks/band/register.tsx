@@ -11,9 +11,6 @@ type GitCheck = { calls: Array<GitCall>; cwd: string; home: string; pushBranch: 
 
 type McpWrite = { tool: string; operation: string; method: unknown }
 
-// A hover hint: the group of controls it explains, and what it says.
-type Hint = { scope: string; text: string }
-
 const PANE = 'agents-draft'
 const DECISIONS_PANE = 'agents-decisions'
 const DRAFT_TOOL = 'mcp__agents__show_draft'
@@ -38,16 +35,6 @@ const WORKTREE_VALUE_OPTIONS = new Set(['-b', '-B', '--reason'])
 const NOT_PUSH = /\b(?:don't|do not|never|no|not|wait)\b[^.?!]{0,20}\bpush/i
 
 const CI_COLOR = { passed: 'success', failed: 'error', running: 'warning', none: undefined } as const satisfies Record<Ci, string | undefined>
-
-// What each band button does, shown while the pointer is over it.
-const HINTS = {
-  decisions: 'Questions you skipped. Tap to answer or drop them',
-  deslop: 'Find over-engineering and AI tells in the changes',
-  humanizer: 'Find AI writing tells in the changed text',
-  gate: 'Review the uncommitted changes or the branch',
-  'open-pr': 'Get the branch ready and open its pull request',
-  draft: 'Show the issue draft',
-} as const
 
 // Line icons beside the Push button. Surfaces draw an Svg as an image, so the strokes carry a fixed color that reads on light and dark.
 const LOCK_SVG =
@@ -389,18 +376,6 @@ function dotColor(git: Git | null): 'error' | 'warning' | 'success' {
   return git?.isDirty ? 'warning' : 'success'
 }
 
-// Why the dot has its color: the default branch, uncommitted files, or a clean tree.
-function dotReason(git: Git): string {
-  if (git.isProtected) {
-    return 'Default branch: commits are blocked'
-  }
-  if (!git.isDirty) {
-    return 'Everything is committed'
-  }
-
-  return `${git.scope.files} ${git.scope.files === 1 ? 'file' : 'files'} not committed`
-}
-
 function waitingLabel(feature: Git | null): string {
   if (feature === null || feature.unpushed === 0) {
     return 'push'
@@ -667,18 +642,6 @@ export const register: Register = on => {
     const where = dir ? `in ${dir}` : ''
     const dot = <Text color={dotColor(git)}>●</Text>
     const toggle = isOpen ? 'hide' : 'show'
-    const branchHint = git ? `${dotReason(git)}${hasDetails ? `. Tap to ${toggle} details` : ''}` : ''
-    const diffHint = `${git?.isDirty ? 'Uncommitted changes' : 'Branch changes'} Gate reviews${lines > LARGE ? '. Amber over 400 lines' : ''}`
-    const pushHint = canPush ? 'Push allowed until this turn ends' : `Tap to allow a push of ${feature?.branch} in this turn`
-
-    // Shows while the pointer is over the controls in its scope, placed where showing it moves none of them. Mobile has no pointer, so it never shows there.
-    function hint({ scope, text }: Hint) {
-      return (
-        <Box display="none" hover={{ scope, display: 'flex' }}>
-          <Text dimColor>{text}</Text>
-        </Box>
-      )
-    }
 
     const mine = (
       <Box flexDirection="column" width={e.props.bodyColumns}>
@@ -689,7 +652,6 @@ export const register: Register = on => {
                 <Button
                   key="branch"
                   plain
-                  hover={{ scope: 'branch' }}
                   label={`${branchName}, ${toggle} the details row`}
                   onPress={() => update($, band, b => ({ ...b, isExpanded: !b.isExpanded }))}
                 >
@@ -697,7 +659,7 @@ export const register: Register = on => {
                   <Text bold>{branchName}</Text>
                 </Button>
               ) : (
-                <Box flexDirection="row" gap={1} hover={{ scope: 'branch' }}>
+                <Box flexDirection="row" gap={1}>
                   {dot}
                   {folder && <Text dimColor>{folder}</Text>}
                   <Text bold>{branchName}</Text>
@@ -707,47 +669,38 @@ export const register: Register = on => {
           )}
           {/* Stays on the main row, so a skipped question shows while the details row is hidden. */}
           {decisions.length > 0 && (
-            <Button key="decisions" plain hover={{ scope: 'decisions' }} onPress={() => $.ui.open({ id: DECISIONS_PANE, title: 'Decisions' })}>
+            <Button key="decisions" plain onPress={() => $.ui.open({ id: DECISIONS_PANE, title: 'Decisions' })}>
               <Text color="warning">
                 {decisions.length} {decisions.length === 1 ? 'decision' : 'decisions'}
               </Text>
             </Button>
           )}
-          {git && hint({ scope: 'branch', text: branchHint })}
-          {decisions.length > 0 && hint({ scope: 'decisions', text: HINTS.decisions })}
           <Box flexGrow={1} />
-          {/* One tight group at the right edge: the desktop draws native buttons with their own padding. Hints show at its left, so no button moves. */}
+          {/* One tight group at the right edge: the desktop draws native buttons with their own padding. */}
           <Box flexDirection="row" alignItems="center" gap="xs">
-            {git && hint({ scope: 'deslop', text: HINTS.deslop })}
-            {git && hint({ scope: 'humanizer', text: HINTS.humanizer })}
-            {git && hint({ scope: 'gate', text: HINTS.gate })}
-            {feature && request === null && hint({ scope: 'open-pr', text: HINTS['open-pr'] })}
-            {draft && hint({ scope: 'draft', text: HINTS.draft })}
             {git && (
-              <Button key="deslop" plain hover={{ scope: 'deslop' }} label="Deslop" onPress={() => $.command.run({ command: 'agents:deslop', args: where })} />
+              <Button key="deslop" plain label="Deslop" onPress={() => $.command.run({ command: 'agents:deslop', args: where })} />
             )}
             {git && (
               <Button
                 key="humanizer"
                 plain
-                hover={{ scope: 'humanizer' }}
                 label="Humanizer"
                 onPress={() => $.command.run({ command: 'agents:humanizer', args: where })}
               />
             )}
             {git && (
-              <Button key="gate" plain hover={{ scope: 'gate' }} label="Gate" onPress={() => $.command.run({ command: 'agents:gate', args: where })} />
+              <Button key="gate" plain label="Gate" onPress={() => $.command.run({ command: 'agents:gate', args: where })} />
             )}
             {feature && request === null && (
               <Button
                 key="open-pr"
                 plain
-                hover={{ scope: 'open-pr' }}
                 label="Open PR"
                 onPress={() => $.command.run({ command: 'agents:create-pr', args: where })}
               />
             )}
-            {draft && <Button key="draft" plain hover={{ scope: 'draft' }} label="Draft" onPress={() => $.ui.open({ id: PANE, title: 'Draft' })} />}
+            {draft && <Button key="draft" plain label="Draft" onPress={() => $.ui.open({ id: PANE, title: 'Draft' })} />}
           </Box>
         </Box>
         {isOpen && (
@@ -759,7 +712,6 @@ export const register: Register = on => {
                 flexDirection="row"
                 alignItems="center"
                 gap={Svg ? 'xs' : 1}
-                hover={{ scope: 'diff' }}
                 {...(Svg ? { borderStyle: 'round', borderDimColor: true, paddingX: 'sm' as const } : {})}
               >
                 {Svg && <Svg source={FILE_SVG} alt="Changed files" width={13} height={13} />}
@@ -791,14 +743,13 @@ export const register: Register = on => {
               <Box flexDirection="row" alignItems="center" flexShrink={0} gap={1}>
                 {Svg && <Svg source={canPush ? UNLOCK_SVG : LOCK_SVG} alt={canPush ? 'Push open' : 'Push locked'} width={14} height={14} />}
                 {canPush ? (
-                  <Text color="success" hover={{ scope: 'push' }}>
+                  <Text color="success">
                     {Svg ? waiting : `${waiting} open`}
                   </Text>
                 ) : (
                   <Button
                     key="push"
                     plain
-                    hover={{ scope: 'push' }}
                     label={Svg ? waiting : `${waiting} locked`}
                     onPress={async () => {
                       await update($, band, b => ({ ...b, pushBranch: feature.branch }))
@@ -808,9 +759,6 @@ export const register: Register = on => {
                 )}
               </Box>
             )}
-            {/* Last in the row, so showing one moves nothing the pointer is on. */}
-            {git && git.scope.files > 0 && hint({ scope: 'diff', text: diffHint })}
-            {feature && showPush && hint({ scope: 'push', text: pushHint })}
           </Box>
         )}
       </Box>

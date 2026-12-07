@@ -258,28 +258,6 @@ describe('band', () => {
     await ui.unmount()
   })
 
-  test('hides a hint for each control until the pointer is over it', async ($, on) => {
-    const clock = world(on, FEATURE)
-    on('tool.register', () => ({ value: { tool: 'mcp__agents__show_draft', dispose: async () => undefined } }) as never)
-    on('session.start', ($, e) => ({ cwd: e.cwd }))
-    await $.session.start({ cwd: '/repo', surface: 'desktop', isInteractive: true } as never)
-    await clock.settle()
-
-    const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-    await ui.press({ key: 'branch' })
-    // The mounted tree leaves out `hover`, so this checks that each hint is drawn hidden.
-    const hints = (await ui.findAll({ type: 'Box' })).filter(({ props }) => props.display === 'none')
-    expect(hints.map(({ text }) => text)).toEqual([
-      '2 files not committed. Tap to hide details',
-      'Find over-engineering and AI tells in the changes',
-      'Find AI writing tells in the changed text',
-      'Review the uncommitted changes or the branch',
-      'Uncommitted changes Gate reviews',
-      'Tap to allow a push of feature/x in this turn',
-    ])
-    await ui.unmount()
-  })
-
   test('draws a lock icon beside the Push button on the desktop', async ($, on) => {
     const clock = world(on, FEATURE)
     on('tool.register', () => ({ value: { tool: 'mcp__agents__show_draft', dispose: async () => undefined } }) as never)
