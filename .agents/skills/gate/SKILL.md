@@ -1,119 +1,89 @@
 ---
 name: gate
-description: Reviews a PR, MR, or local change and acts only on the findings the user picks, or takes your own branch to merge-ready and opens its PR or MR. Use when asked to review a PR or MR or if one is ready to merge, and before the first commit of work that ends in a commit, push, or PR, including a session told to push to a branch.
-argument-hint: "[open [note] | #12 | !12 | request URL | in folder]"
+description: Reviews a PR, MR, or local change and acts only on the findings the user picks. Use when asked to review a PR or MR, or whether one is ready to merge. For your own branch, use `create-pr`.
+argument-hint: "[#12 | !12 | request URL | in folder]"
 ---
 
 # Gate
 
-Two modes for a pull request or merge request. Review judges a request someone opened, or one you
-want checked before merging, and acts only on what the user picks. Open PR takes your own branch
-to merge-ready and opens the request, in order. `main` stands for the default branch, as the
-`git` skill's step 1 defines it.
+Judge a pull request, merge request, or local change, and act only on what the user picks. `main`
+stands for the default branch, as the `git` skill's step 1 defines it.
 
-Input: `open` to run Open PR, with an optional note for the PR body. Otherwise a request (`#12`,
-`!12`, or a URL) to review, or nothing. Either way, `in <folder>` works in that folder's checkout.
+Input: a request (`#12`, `!12`, or a URL) to review, `in <folder>`, or nothing for the `git`
+skill's scope.
 
-## Review
+## 1. Scope the change
 
-Follow [references/review.md](references/review.md).
+Review the smallest diff that answers the request. For `#12`, `!12`, `owner/repo#12`, or a
+request URL, the scope is that request, with the host skill's diff row. Otherwise take the `git`
+skill's scope. A problem on a line the diff does not touch stays out of the findings.
 
-## Open PR
+When the user asks for a full review in words, also read each changed file whole with its callers,
+or every file under the path they name. Never widen the scope on your own. For a whole codebase,
+use `tech-debt`.
 
-Run these steps for the input `open`, and before the first commit of work that ends in a push.
+Pick the host skill, `github` or `gitlab`, from the input or the remote, and use its commands for
+every read and write in this mode. On another host, skip the request reads and review the diff.
+When the scope is a request, or the branch has one, read its title, body, linked issue, commits,
+open review threads, and CI status, and check the claims in the description and commits against
+the diff.
 
-### 1. Branch
+For a request on a clean working tree, check out its branch so the review can run the checks.
+For a request on a dirty tree, fetch its branch and read files with
+`git show origin/<branch>:<path>`. Write the diff to a file outside the working tree for the
+subagent.
 
-Never commit to `main`. If `git branch --show-current` is `main`, branch from an up-to-date
-`main` with the `branch` skill's `<category>/<ISSUE-REF>_<slug>` shape, leaving out the reference
-when there is none.
+## 2. Run the passes
 
-When the session or harness assigns the branch, such as a cloud session told to push to
-`claude/<name>`, keep that name: the assignment wins, and a rename breaks its push. Otherwise a
-branch that does not match the shape, such as a desktop worktree's `claude/…` branch, gets
-renamed with `git branch -m` before its first push. Keep the name of a branch already pushed.
+In Claude Code and Cursor, run the `gate` subagent with the diff file, tell it whether the
+branch is checked out and whether the user asked for a full review, and take its findings for
+passes 1 to 5. Elsewhere, run the passes yourself, substance before style before prose, reading
+each skill for its criteria:
 
-### 2. Checks
+1. `conventions` and correctness: logic errors, edge cases, security at trust boundaries, and a
+   test for every code change.
+2. `deslop`: the reuse-first ladder and the code tells.
+3. `jsdoc`: every touched export.
+4. `humanizer`: changed comments and markdown, plus the title and body.
+5. `documentation`: a changed docs page or blog post.
+6. The `create-pr` skill's steps 1 to 7 as checks, so the branch name, changeset, commit
+   split, body, and CI get a pass or fail. Skip this pass when the scope is uncommitted changes.
 
-From the repo root, run every format, lint, typecheck, and test script `package.json` defines,
-and the build after package-source changes:
+Skip a pass with nothing in its category rather than forcing a finding. Until step 4, nothing is
+edited, posted, or pushed.
 
-```bash
-pnpm format && pnpm lint:fix && pnpm typecheck && pnpm test
-```
+## 3. Report, then ask
 
-A single package's tests or a lint over changed files do not replace the full run. Skip a script
-the repo does not define. Fix failures at the source.
+Write the findings list (see Output), then in the same reply follow the `ask` skill:
 
-### 3. Changeset
+- One question per finding. Offer the best fix first, a second fix when there is another
+  reasonable one, then `Comment only` and `Skip`. A fix edits the checked-out branch, and
+  `Comment only` posts the finding on the request. Group the questions by pass, as `ask` says.
+- After those answers, one question for the verdict, since it depends on what stays:
+  `Comment`, `Request changes`, `Approve`, or `Close`. Recommend `Request changes` with a
+  blocking finding, `Approve` with none, and `Comment` otherwise. GitHub refuses `Approve` and
+  `Request changes` on your own request, so offer `Comment`, `No review`, or `Close` there.
 
-Run the `changeset` skill for a change to a versioned package. Docs, CI, and tests alone need
-none.
+A skipped question stops that part: never post, approve, or close on a guess.
 
-### 4. Commits
+## 4. Act on the answers
 
-One imperative Conventional Commit per logical change, under 72 characters, no period. Review
-`git diff --cached` first. Never commit secrets or generated output, and generate lockfiles with
-pnpm.
+| Choice | Action, with the host skill's commands |
+| --- | --- |
+| Comment, Request changes, Approve | One review with the body and each confirmed finding as an inline comment. On GitLab the note carries a request for changes |
+| Close | Post the reason, then close |
+| A fix | Follow `deslop` step 4 on the checked-out branch: surgical edits, format, lint, tests, re-audit. A merge conflict gets its own merge commit before the fixes. The fixes stay in the working tree, and a commit or push is a separate `ask` as `create-pr` step 6 says |
 
-If the work is already committed and a commit mixes changes, split it before the first push:
-`git reset` to the merge base with `origin/main`, then stage and commit each change on its own.
-After a push, add new commits instead.
-
-### 5. Title and body
-
-The title follows step 4's commit rule, with the type from the change or the issue label, not
-`feature` or `hotfix`. Put `Closes #123` in the body, and open the issue with the `issue` skill
-when none exists.
-
-Fill `.github/pull_request_template.md` when it exists, without deleting sections. Otherwise use:
-
-- Changes: what changed and why, in 1 to 3 sentences.
-- How to test: three steps from a clean checkout, ending in the expected result. When the diff
-  cannot supply them, use the `ask` skill. Add screenshots for visible changes.
-- Checklist: tick only what ran, and explain each unticked item.
-- Release impact: the changeset, docs-only, and breaking boxes match the diff.
-- Impact: who is affected, and any migration.
-
-Match the format of recently merged PRs in the repo. Keep each section short: when the body runs
-long, cut background, not sections. Run `humanizer` over the prose.
-
-### 6. Gate, then push
-
-Before asking to push, confirm that these hold, or that only the bump question is open:
-
-- [ ] the branch name has the shape, or the branch was assigned or already pushed
-- [ ] the full check scripts ran and passed
-- [ ] the `changeset` skill ran, or the diff needs no changeset
-- [ ] each commit holds one logical change
-- [ ] `deslop` ran on the code and `humanizer` on the PR body
-- [ ] the diff stays in scope: no drive-by refactors and no force-push
-
-Run any step that did not run. When you cannot, stop and name the skipped steps instead of
-pushing.
-
-Pushing publishes the commits, so follow the `ask` skill first: name the branch and offer push and
-open the PR, push only, or stop. A yes covers that branch only, and `main` is never pushed. On
-stop, leave the commits local and say so.
-
-```bash
-git push -u origin <branch>
-```
-
-When the push is rejected because the remote branch moved, run
-`git pull --rebase origin <branch>`, rerun the checks, and push again.
-
-Then open the request with the host skill, `github` or `gitlab`, ready for review and with
-existing labels only. One PR does one thing. On another host, stop after the push and say so.
-
-### 7. CI and review
-
-Fix red CI before handoff, and re-run only infrastructure failures. A `blocked` merge state with
-green CI means a required review is missing. Say so, since a review is not yours to supply. Reply
-to each review comment with what changed and how to verify it, and propose before making a large
-requested change.
+A posted finding carries its `path:line`, the problem, and the fix, in one or two sentences.
+Run `humanizer` over anything you post, since you wrote it in this task.
 
 ## Output
 
-After opening the request: its URL, then one bullet per gate item that was skipped, or
-"nothing skipped".
+One line naming the scope and its diff, such as "uncommitted changes" or
+"`feature/x` against `main`". Then the `ask` detail blocks, one per finding, grouped by severity
+(blocking, should-fix, nit) within pass order. Start the problem line with the pass. Then one
+row per `create-pr` step that fails, with the reason, and one line naming the steps that
+pass. A miss that cannot change after the push is a fail marked "left as is". End with one bullet
+naming what you checked and found fine, including CI and mergeability, and the verdict:
+ready, or what blocks it. After acting: the review or comment URL, or "not posted", and one
+bullet per fix left in the working tree.

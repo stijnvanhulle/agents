@@ -51,4 +51,4 @@ details and natural asides.
 One bullet per tell: `path:line`, the tell, the rewrite. Put a rewrite longer than a line in a
 block under its bullet. A file with no tells gets one bullet saying so. After applying, one
 bullet per change and one per skipped tell. End by proposing `changeset` when a versioned package
-changed, otherwise `gate`.
+changed, otherwise `create-pr`.

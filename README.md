@@ -40,7 +40,7 @@ Restart the client or begin a new session after installation.
   for independent tasks.
 - Shared TypeScript, testing, security, markdown, and language conventions.
 - Slash entries for the skills in Claude Code and Cursor, such as `/branch`, `/changeset`, `/issue`,
-  `/brain-note`, and `/gate open`.
+  `/brain-note`, and `/create-pr`.
 - A `gate` subagent for Claude Code and Cursor.
 - A `house` reply style: an output style in Claude Code, an always-on rule in Cursor, and a skill
   in Codex.

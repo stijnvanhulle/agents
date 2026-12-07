@@ -50,9 +50,9 @@ skip the command for it and put the branch name in its brief.
 Hand each confirmed issue to its own session with the `session` skill, in parallel unless one
 depends on another: a grouped session in Claude Desktop, or a worktree-isolated subagent in
 Claude Code and Cursor. Elsewhere, work through the worktrees yourself, one issue at a time. Either
-way, work each issue from its issue data, branch, and worktree, following the `gate` skill's
-Open PR mode with checks and a changeset, and stop before the push. When all finish, ask with the
-`ask` skill which branches to push, one question per branch, and push only those.
+way, work each issue from its issue data, branch, and worktree, following the `create-pr` skill
+with checks and a changeset, and stop before the push. When all finish, ask with the `ask` skill
+which branches to push, one question per branch, and push only those.
 
 ## Output
 
