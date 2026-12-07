@@ -80,10 +80,13 @@ Prefer: header `types.ts`
 - Each description says what happens after the pick and its cost: lines or files, and whether
   behavior changes.
 - Where the picker has a preview per option (`preview` in `AskUserQuestion`), fill it for every
-  option that changes code or output, with that option's `diff` or output.
-- One single-select question per independent decision, sent together. `AskUserQuestion` takes
-  four per call, so send the rest in a follow-up call. Never a bundle such as `All`, `None`, or
-  `Apply both`. Allow multiple selection only when several answers can be true.
+  option that changes code or output, with that option's `diff` or output in a fenced block, since
+  a bare `-` or `+` line renders as a bullet.
+- One single-select question per independent decision. Put the questions of one concept, such as
+  one pass, skill, or kind of fix, in one call of up to 10 steps. Send the next concept in the
+  next call, after the first answers. When the picker takes fewer, split the group. Never a bundle
+  such as `All`, `None`, or `Apply both`. Allow multiple selection only when several answers can
+  be true.
 - For an open question, offer likely answers and allow custom input, unless the calling skill
   forbids guessed options.
 - Never put a secret in an option. Ask for it in prose and never echo it.

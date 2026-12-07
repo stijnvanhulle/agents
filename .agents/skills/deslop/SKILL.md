@@ -49,8 +49,7 @@ also asked for fixes or already approved them. Otherwise write the findings list
 Output), then, in the same reply, follow the `ask` skill with one question per finding, or per
 group that shares one fix. Offer the concrete fixes, such as `Remove the flag` or `Inline it at
 its one caller`, then `Skip`. Group the nits that are a plain convention fix into one question
-per file. Every other finding gets its own question, so send a follow-up call when the picker
-takes fewer questions than there are findings.
+per file. Every other finding gets its own question, grouped by kind of fix, as `ask` says.
 
 ## 4. Apply only what was confirmed
 

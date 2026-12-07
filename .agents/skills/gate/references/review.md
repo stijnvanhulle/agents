@@ -53,8 +53,7 @@ Write the findings list (see Output), then in the same reply follow the `ask` sk
 
 - One question per finding. Offer the best fix first, a second fix when there is another
   reasonable one, then `Comment only` and `Skip`. A fix edits the checked-out branch, and
-  `Comment only` posts the finding on the request. Send a follow-up call when the picker takes
-  fewer questions than there are findings.
+  `Comment only` posts the finding on the request. Group the questions by pass, as `ask` says.
 - After those answers, one question for the verdict, since it depends on what stays:
   `Comment`, `Request changes`, `Approve`, or `Close`. Recommend `Request changes` with a
   blocking finding, `Approve` with none, and `Comment` otherwise. GitHub refuses `Approve` and
