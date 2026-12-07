@@ -87,9 +87,7 @@ src/
 Draw one when the answer has 2 or more steps, parts, states, files, or numbers, and for every
 code change. Skip it only when it would repeat one sentence. Build down, not across.
 
-First look for an inline visual tool in your tool list, deferred names included, and draw the
-flow or chart with it, without asking. The text forms below are the fallback for a session that
-has none.
+These text forms are the fallback when the session has no inline visual tool.
 
 | Shape | Visual |
 | --- | --- |
@@ -121,7 +119,6 @@ Never call a tool the session does not have.
 | A flow or chart | Inline visual tool, such as `show_widget`, without asking | Text visual |
 | A page | Claude artifact or the client's equivalent, after a yes | One HTML file |
 
-- Never ask a decision in prose: one bullet per decision, then the picker.
 - When the task list shows the status, the reply keeps only `**Now**`, `**Works**`, and
   `**Next**`. Mark each step done as it finishes.
 - Offer a page as the `**Next**` line ("Want this as a page?") when the reply is a plan,

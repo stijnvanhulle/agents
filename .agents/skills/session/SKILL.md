@@ -1,6 +1,6 @@
 ---
 name: session
-description: Hands an independent task to its own session with a brief that stands alone, grouped under the current session where the client supports it, or to a worktree-isolated subagent where it does not. Use when work splits into tasks that each end in their own branch or PR, such as one issue each, or when asked to run something in parallel, in the background, or in a separate session.
+description: Hands an independent task to its own session, or to a worktree-isolated subagent, with a brief that stands alone. Use when work splits into tasks that each end in their own branch or PR, or when asked to run something in parallel, in the background, or in a separate session.
 ---
 
 # Session
