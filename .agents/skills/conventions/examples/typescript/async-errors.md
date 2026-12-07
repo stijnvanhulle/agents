@@ -37,6 +37,7 @@ throw new NotPublicAddress('address is not public')
 class NotPublicAddressError extends Error {
   override name = 'NotPublicAddressError'
 }
+
 throw new NotPublicAddressError('Address is not public')
 ```
 

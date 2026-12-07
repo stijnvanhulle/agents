@@ -17,6 +17,8 @@ Pairs: `examples/react/component.md`
 - Name the props type `<Component>Props`, export it, and put it right above the component.
 - Type `children` in the props and pass the rest through.
 - Attach a subcomponent as a static only when it never stands alone.
+- Order a component body: hooks and derived values, effects, handlers, then the `return`. Put a
+  blank line around each effect and each handler.
 
 ## Logic
 

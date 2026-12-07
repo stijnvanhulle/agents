@@ -19,6 +19,8 @@ Pairs: `examples/vue/component.md`
 - Declare emits with the named-tuple syntax.
 - Use `defineModel` for a two-way value instead of a prop and an emit.
 - Put the `define*` macros straight after the imports, before any state or function.
+- Group the rest of the script by kind, in the order state, `computed`, functions, with one
+  blank line between groups.
 
 ## State
 

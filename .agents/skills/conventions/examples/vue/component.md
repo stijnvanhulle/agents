@@ -74,3 +74,26 @@ const { title } = defineProps<{ title: string }>()
 
 const open = ref(false)
 ```
+
+Group the rest of the script by kind, in the order state, `computed`, functions, with one blank
+line between groups.
+
+```ts
+// Avoid
+const theme = ref('light')
+function toggleTheme() {
+  theme.value = theme.value === 'dark' ? 'light' : 'dark'
+}
+const slowestPlugin = computed(() => report.timings[0])
+const fileCount = computed(() => pluginFiles.reduce((total, group) => total + group.files.length, 0))
+
+// Prefer
+const theme = ref('light')
+
+const fileCount = computed(() => pluginFiles.reduce((total, group) => total + group.files.length, 0))
+const slowestPlugin = computed(() => report.timings[0])
+
+function toggleTheme() {
+  theme.value = theme.value === 'dark' ? 'light' : 'dark'
+}
+```
