@@ -42,4 +42,4 @@ Avoid and Prefer pair per rule. Open only the example files for the constructs y
 
 For a review, one bullet per finding, grouped by file with the most important first: `path:line`,
 the rule, the change. Then one bullet naming what you checked and found fine, so the reader knows
-the review covered it.
+the review covered it. After writing code, end by proposing `deslop`.
