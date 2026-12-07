@@ -42,7 +42,7 @@ to a file outside the working tree for the subagent.
 
 ### 2. Run the passes
 
-In Claude Code and Cursor, run the `code-reviewer` subagent with the diff file, tell it whether the
+In Claude Code and Cursor, run the `gate` subagent with the diff file, tell it whether the
 branch is checked out and whether the user asked for a full review, and take its findings for
 passes 1 to 5. Elsewhere, run the passes
 yourself, substance before style before prose, reading each skill for its criteria:

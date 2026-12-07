@@ -41,7 +41,7 @@ Restart the client or begin a new session after installation.
 - Shared TypeScript, testing, security, markdown, and language conventions.
 - `/create-brain-note`, `/create-branch`, `/create-changeset`, `/create-issue`, and `/create-pr`
   commands for Claude Code and Cursor. Codex uses the shared skills.
-- A `code-reviewer` subagent for Claude Code and Cursor.
+- A `gate` subagent for Claude Code and Cursor.
 - A `house` reply style: an output style in Claude Code, an always-on rule in Cursor, and a skill
   in Codex.
 

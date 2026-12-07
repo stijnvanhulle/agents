@@ -1,6 +1,6 @@
 # Claude Code plugin
 
-The `agents` plugin provides shared skills, rules, commands, the `code-reviewer` subagent, and
+The `agents` plugin provides shared skills, rules, commands, the `gate` subagent, and
 the `house` output style.
 
 ## Install
@@ -24,7 +24,7 @@ only for the current checkout.
 - `/create-pr`
 - Shared skills and convention rules. A session-start hook loads the always-on rules, and the
   `conventions` skill loads the file-scoped ones
-- `code-reviewer` subagent
+- `gate` subagent
 - `house` output style
 - The agents band above the prompt, with a Draft pane and guards on push, commit, and issue
   writes
