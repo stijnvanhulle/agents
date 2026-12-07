@@ -211,12 +211,10 @@ describe('band', () => {
     expect(await ui.find({ key: 'gate' })).toBeDefined()
     expect(await ui.find({ key: 'open-pr' })).toBeUndefined()
 
-    // Collapsed: the caret carries the running checks' color, the PR row is hidden.
-    expect((await ui.find({ type: 'Text', text: '▸' }))?.props.color).toBe('warning')
+    // Collapsed by default: the PR row is hidden.
     expect(await ui.find({ type: 'Link' })).toBeUndefined()
 
     await ui.press({ key: 'branch' })
-    expect(await ui.find({ type: 'Text', text: '▾' })).toBeDefined()
     expect((await ui.find({ type: 'Link' }))?.props.href).toBe(PR.url)
     expect((await ui.find({ type: 'Text', text: /checks/ }))?.text).toBe('1/2 checks')
     expect((await ui.find({ key: 'push' }))?.props.label).toBe('2 to push locked')

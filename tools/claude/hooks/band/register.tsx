@@ -355,10 +355,6 @@ export const register: Register = on => {
                   label={`${git.branch}, ${isOpen ? 'hide' : 'show'} the request row`}
                   onPress={() => update($, band, b => ({ ...b, isExpanded: !b.isExpanded }))}
                 >
-                  {/* Collapsed, the caret carries the CI color so a red check still shows. */}
-                  <Text color={isOpen ? undefined : ciColor} dimColor={isOpen || ciColor === undefined}>
-                    {isOpen ? '▾' : '▸'}
-                  </Text>{' '}
                   {dot} <Text bold>{git.branch}</Text>
                 </Button>
               ) : (
