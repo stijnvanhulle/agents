@@ -40,12 +40,14 @@ git worktree add --no-track ../<repo>-<ISSUE-REF> -b <category>/<ISSUE-REF>_<bra
 
 Never share a branch or worktree between issues, and never touch `main`, which stands for the
 default branch as the `branch` skill's step 4 defines it. Remove the worktree of
-work that is later skipped.
+work that is later skipped. A grouped session from the `session` skill brings its own worktree, so
+skip the command for it and put the branch name in its brief.
 
 ## 4. Delegate
 
-In Claude Code and Cursor, run one worktree-isolated subagent per issue, in parallel unless one
-depends on another. Elsewhere, work through the worktrees yourself, one issue at a time. Either
+Hand each confirmed issue to its own session with the `session` skill, in parallel unless one
+depends on another: a grouped session in Claude Desktop, or a worktree-isolated subagent in
+Claude Code and Cursor. Elsewhere, work through the worktrees yourself, one issue at a time. Either
 way, work each issue from its issue data, branch, and worktree, following the `review` skill's
 ship mode with checks and a changeset, and stop before the push. When all finish, ask with the
 `ask` skill which branches to push, one question per branch, and push only those.
