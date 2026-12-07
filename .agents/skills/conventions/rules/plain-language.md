@@ -9,6 +9,10 @@ find what they need, understand it on the first read, and be able to act on it.
   you tried along the way. Give the current state.
 - One idea per sentence, in everyday words and the active voice, with exact paths and commands.
 - Name the thing: the PR by number, the file or setting by path, the person by name.
+- Write a pull request, merge request, or issue number as a link to its page, such as
+  `[#65](https://github.com/owner/repo/pull/65)` or
+  `[!65](https://gitlab.com/group/project/-/merge_requests/65)`. Copy the URL from the tool that
+  returned it. A commit message keeps the bare number.
 - Say what changed and how to verify it. When blocked, name the blocker and what you need.
 - Draw a flow, sequence, or structure as a visual. When the session has an inline visual tool,
   such as Claude's `show_widget`, draw with it. When it has none, draw it with text in a code block.
