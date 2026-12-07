@@ -36,6 +36,12 @@ const FEATURE: Record<string, string> = {
   'gh pr view --json number,url,state,statusCheckRollup': JSON.stringify(PR),
 }
 const MAIN = { ...FEATURE, 'git branch --show-current': 'main\n' }
+// A feature branch level with the remote and without a pull request.
+const QUIET: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(FEATURE).filter(([command]) => !command.startsWith('gh pr view'))),
+  'git status --porcelain=v2 --branch': '# branch.oid abc\n# branch.head feature/x\n# branch.upstream origin/feature/x\n# branch.ab +0 -0\n',
+  'git rev-list --count origin/main..HEAD': '0\n',
+}
 
 function world(on: On, answers: Record<string, string>) {
   const clock = mock.clock(on)
@@ -217,6 +223,21 @@ describe('band', () => {
 
     await ui.press({ key: 'branch' })
     expect(await ui.find({ type: 'Link' })).toBeUndefined()
+    await ui.unmount()
+  })
+
+  test('a branch without a PR or commits to push still opens its second row', async ($, on) => {
+    const clock = world(on, QUIET)
+    on('tool.register', () => ({ value: { tool: 'mcp__agents__show_draft', dispose: async () => undefined } }) as never)
+    on('session.start', ($, e) => ({ cwd: e.cwd }))
+    await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true } as never)
+    await clock.settle()
+
+    const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+    await ui.press({ key: 'branch' })
+    expect(await ui.find({ type: 'Text', text: 'no PR yet' })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: 'nothing to push' })).toBeDefined()
+    expect(await ui.find({ key: 'push' })).toBeUndefined()
     await ui.unmount()
   })
 

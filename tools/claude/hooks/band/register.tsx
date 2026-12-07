@@ -337,8 +337,8 @@ export const register: Register = on => {
       request?.ci === 'passed' ? 'success' : request?.ci === 'failed' ? 'error' : request?.ci === 'running' ? 'warning' : undefined
 
     const showPush = feature !== null && (feature.unpushed > 0 || canPush)
-    // The second row holds the request and the push chip. A tap on the branch shows or hides it.
-    const hasDetails = request !== null || showPush
+    // A feature branch gets a second row for the request and the push chip. A tap on the branch shows or hides it.
+    const hasDetails = feature !== null
     const isOpen = hasDetails && isExpanded === true
     // Green on a clean feature branch, amber with uncommitted changes, red on the default branch.
     const dot = <Text color={git?.isDefault ? 'error' : git?.isDirty ? 'warning' : 'success'}>●</Text>
@@ -391,13 +391,16 @@ export const register: Register = on => {
         </Box>
         {isOpen && (
           <Box flexDirection="row" alignItems="center" gap={2} paddingLeft={2}>
-            {request && (
+            {request ? (
               <Box flexDirection="row" gap={1}>
                 <Link href={request.url} label={request.ref} />
                 {request.checks !== '' && <Text color={ciColor}>{request.checks}</Text>}
                 {request.state !== 'open' && <Text dimColor>· {request.state}</Text>}
               </Box>
+            ) : (
+              <Text dimColor>no PR yet</Text>
             )}
+            {!showPush && <Text dimColor>nothing to push</Text>}
             {/* One push chip: what waits on the remote, locked until a yes in this turn. Locked, a tap asks to push. */}
             {feature && showPush && (
               <Box flexDirection="row" alignItems="center" flexShrink={0} gap={1}>
