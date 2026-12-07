@@ -1,7 +1,7 @@
 ---
 name: gate
 description: Reviews a PR, MR, or local change and acts only on the findings the user picks, or takes your own branch to merge-ready and opens its PR or MR. Use when asked to review a PR or MR or if one is ready to merge, and before the first commit of work that ends in a commit, push, or PR, including a session told to push to a branch.
-argument-hint: "[#12 | !12 | request URL | in folder]"
+argument-hint: "[open [note] | #12 | !12 | request URL | in folder]"
 ---
 
 # Gate
@@ -11,14 +11,16 @@ want checked before merging, and acts only on what the user picks. Open PR takes
 to merge-ready and opens the request, in order. `main` stands for the default branch, as the
 `git` skill's step 1 defines it.
 
-Input: a request (`#12`, `!12`, or a URL) to review, `in <folder>`, a note for the PR body, or
-nothing.
+Input: `open` to run Open PR, with an optional note for the PR body. Otherwise a request (`#12`,
+`!12`, or a URL) to review, or nothing. Either way, `in <folder>` works in that folder's checkout.
 
 ## Review
 
 Follow [references/review.md](references/review.md).
 
 ## Open PR
+
+Run these steps for the input `open`, and before the first commit of work that ends in a push.
 
 ### 1. Branch
 

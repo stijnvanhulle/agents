@@ -744,7 +744,7 @@ export const register: Register = on => {
                 plain
                 hover={{ scope: 'open-pr' }}
                 label="Open PR"
-                onPress={() => $.command.run({ command: 'agents:create-pr', args: where })}
+                onPress={() => $.command.run({ command: 'agents:gate', args: `open ${where}`.trim() })}
               />
             )}
             {draft && <Button key="draft" plain hover={{ scope: 'draft' }} label="Draft" onPress={() => $.ui.open({ id: PANE, title: 'Draft' })} />}

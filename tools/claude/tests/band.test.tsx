@@ -361,7 +361,7 @@ describe('band', () => {
     expect(runs).toEqual([
       { command: 'agents:deslop', args: 'in /work' },
       { command: 'agents:humanizer', args: 'in /work' },
-      { command: 'agents:create-pr', args: 'in /work' },
+      { command: 'agents:gate', args: 'open in /work' },
     ])
 
     await bash($, 'git commit -m "y"')

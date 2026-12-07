@@ -3,7 +3,7 @@
   "name": "agents",
   "displayName": "stijnvanhulle agents",
   "version": "2.17.0",
-  "description": "Shared skills, rules, commands, subagents, and output styles.",
+  "description": "Shared skills, rules, subagents, and output styles.",
   "author": {
     "name": "stijnvanhulle",
     "url": "https://github.com/stijnvanhulle"

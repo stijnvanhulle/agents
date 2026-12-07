@@ -6,13 +6,13 @@
     "url": "https://github.com/stijnvanhulle"
   },
   "metadata": {
-    "description": "Shared development agents, skills, rules, and commands."
+    "description": "Shared development agents, skills, and rules."
   },
   "plugins": [
     {
       "name": "agents",
       "source": "./tools/claude",
-      "description": "Shared skills, rules, commands, subagents, and output styles."
+      "description": "Shared skills, rules, subagents, and output styles."
     }
   ],
   "renames": {

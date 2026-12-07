@@ -5,13 +5,13 @@
     "email": "stijn@stijnvanhulle.be"
   },
   "metadata": {
-    "description": "Shared development agents, skills, rules, and commands."
+    "description": "Shared development agents, skills, and rules."
   },
   "plugins": [
     {
       "name": "agents",
       "source": "./tools/cursor",
-      "description": "Shared skills, rules, commands, and subagents."
+      "description": "Shared skills, rules, and subagents."
     }
   ]
 }

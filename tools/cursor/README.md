@@ -1,6 +1,6 @@
 # Cursor plugin
 
-The `agents` plugin provides shared skills, rules, commands, and the `gate` subagent.
+The `agents` plugin provides shared skills, rules, and the `gate` subagent.
 
 ## Install
 
@@ -13,11 +13,8 @@ in the editor.
 
 ## Included
 
-- `/create-brain-note [owner/repo] [idea]` saves a recap or idea to a chosen GitHub repository.
-- `/create-branch`
-- `/create-changeset`
-- `/create-issue`
-- `/create-pr`
+- Slash entries for the skills, such as `/branch`, `/changeset`, `/issue`,
+  `/brain-note [owner/repo] [idea]`, and `/gate open`
 - Shared skills and file-scoped convention rules
 - `gate` subagent
 - `house` reply style, an always-on rule (the same text as the Claude output style)

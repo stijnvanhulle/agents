@@ -1,8 +1,8 @@
 /**
  * Verifies the agent files that cannot be symlinks.
  *
- * Claude shares commands through symlinks. Cursor needs commands and rules in its own format, so
- * those copies are checked for parity rather than shared. Every skill is checked for one shape.
+ * Cursor needs its rules in its own format, so those copies are checked for parity rather than
+ * shared. Every skill is checked for one shape.
  *
  * Run with no arguments, which is what CI does.
  */
@@ -14,8 +14,6 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 const skills = '.agents/skills'
 const rules = `${skills}/conventions/rules`
 const mirrors = 'tools/cursor/rules'
-
-const commandDirs = ['tools/claude/commands', 'tools/cursor/commands']
 
 /**
  * The house reply style ships as a Claude output style, a Cursor rule, and a skill for Codex.
@@ -71,25 +69,6 @@ const scopeOf = (source: string) => {
   const inline = front.match(/^globs:\s*(.+)$/m)?.[1].split(',') ?? []
 
   return [...listed, ...inline].map((glob) => glob.trim()).filter(Boolean).sort()
-}
-
-/**
- * Every agent has to expose the same command names. Bodies differ by client and are not compared.
- */
-const checkCommands = () => {
-  const [canonical, ...rest] = commandDirs
-  const expected = namesIn(canonical, '.md')
-
-  const parity = rest.flatMap((dir) => {
-    const actual = namesIn(dir, '.md')
-
-    return [
-      ...expected.filter((name) => !actual.includes(name)).map((name) => `${dir} is missing ${name}`),
-      ...actual.filter((name) => !expected.includes(name)).map((name) => `${dir}/${name} matches no command`),
-    ]
-  })
-
-  return parity
 }
 
 /**
@@ -218,11 +197,11 @@ const checkSkills = () => {
   return problems
 }
 
-const problems = [...checkCommands(), ...checkRules(), ...checkHouse(), ...checkSkills()]
+const problems = [...checkRules(), ...checkHouse(), ...checkSkills()]
 
 if (problems.length > 0) {
   console.error(problems.map((problem) => `- ${problem}`).join('\n'))
   process.exit(1)
 }
 
-console.log(`agent files in sync (${commandDirs.length} command sets, ${readdirSync(join(root, skills)).length} skills)`)
+console.log(`agent files in sync (${readdirSync(join(root, skills)).length} skills)`)

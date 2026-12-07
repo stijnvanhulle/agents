@@ -2,7 +2,7 @@
   "name": "agents",
   "displayName": "stijnvanhulle agents",
   "version": "2.17.0",
-  "description": "Shared skills, rules, commands, and subagents.",
+  "description": "Shared skills, rules, and subagents.",
   "author": {
     "name": "stijnvanhulle",
     "email": "stijn@stijnvanhulle.be"
@@ -15,6 +15,5 @@
   "tags": ["typescript", "monorepo", "conventions", "review"],
   "skills": "./skills/",
   "rules": "./rules/",
-  "commands": "./commands/",
   "agents": "./agents/"
 }
