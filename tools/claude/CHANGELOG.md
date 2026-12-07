@@ -1,5 +1,24 @@
 # @stijnvanhulle/claude-plugin
 
+## 2.18.0
+
+### Minor Changes
+
+- [#87](https://github.com/stijnvanhulle/agents/pull/87) [`8b12b31`](https://github.com/stijnvanhulle/agents/commit/8b12b3168a9a9cea0d6f9c119310f17fc069a344) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - Four `/create-*` commands are gone, and `/create-pr` is now a skill of its own.
+  
+  - Run `/agents:branch`, `/agents:changeset`, `/agents:issue`, and `/agents:brain-note` in place of the matching `/create-*` commands.
+  - Keep running `/agents:create-pr`, which now holds the Open PR steps, while `gate` only reviews.
+
+- [#84](https://github.com/stijnvanhulle/agents/pull/84) [`cd9d759`](https://github.com/stijnvanhulle/agents/commit/cd9d759492e088e24ee54e819dd90f52e6effc9a) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - Skills now end by proposing the next one, so Claude Code moves from `deslop` to `humanizer` to `changeset` to `create-pr`.
+  
+  - `conventions`, `jsdoc`, `deslop`, `humanizer`, `documentation`, `changeset`, `issue`, and `tech-debt` each name what to run next.
+
+- [#86](https://github.com/stijnvanhulle/agents/pull/86) [`f4f1e0e`](https://github.com/stijnvanhulle/agents/commit/f4f1e0e21aab49693b80ed7a1d4f386caf165a99) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - Every skill now has one shape, an `Input:` line, numbered steps, and `## Output`, and `pnpm agent-files` checks it.
+  
+  - Show an argument hint in the Claude Code menu for 13 skills, such as `/deslop [file or path] [in folder]`.
+  - Hide the `git`, `github`, and `gitlab` helper skills from the menu, and let `git` run its read-only commands without a prompt.
+  - Point `humanizer`, `documentation`, `jsdoc`, and `conventions` at their neighbor skill in their descriptions.
+
 ## 2.17.0
 
 ### Minor Changes
