@@ -26,7 +26,8 @@ branch's merge request.
 | Triage | `glab issue update 12 --label <label>` |
 | Comment | `glab issue note 12 --message "<text>"` |
 
-GitLab has no issue types or project fields, so Priority and Effort go in the body.
+GitLab has no issue types or project fields, so Priority and Effort go in the body. Create,
+triage, or comment through the `issue` skill.
 
 ## 3. Merge requests
 
@@ -46,3 +47,8 @@ GitLab has no issue types or project fields, so Priority and Effort go in the bo
 ## Output
 
 The URL of what you read or wrote, and the command that failed when one did.
+
+Write each reference as a link: `[!12](<web_url>)` for a merge request and `[#12](<web_url>)` for
+an issue. Take `web_url` from `glab mr view 12 --output json` or `glab issue view 12 --output json`,
+since the host and the group path differ per project (`/-/merge_requests/12`, `/-/issues/12`). In
+a merge request or issue on the same project, the bare `!12` or `#12` links by itself.

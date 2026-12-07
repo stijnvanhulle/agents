@@ -1,6 +1,6 @@
 # Cursor plugin
 
-The `agents` plugin provides shared skills, rules, commands, and the `code-reviewer` subagent.
+The `agents` plugin provides shared skills, rules, commands, and the `gate` subagent.
 
 ## Install
 
@@ -19,7 +19,7 @@ in the editor.
 - `/create-issue`
 - `/create-pr`
 - Shared skills and file-scoped convention rules
-- `code-reviewer` subagent
+- `gate` subagent
 - `house` reply style, an always-on rule (the same text as the Claude output style)
 
 The plugin's `skills` directory links to the canonical `.agents/skills/` directory. If a client

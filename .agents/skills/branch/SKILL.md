@@ -52,7 +52,7 @@ Examples: `hotfix/501_retry-queue-drops-jobs`, `feature/DEV-2048_add-dark-mode-t
 
 Branch from the default branch, `main` in the commands here. When
 `git symbolic-ref --short refs/remotes/origin/HEAD` prints another branch, such as `origin/master`,
-use its name without the `origin/` prefix (`master`) wherever this skill, `backlog`, `review`,
+use its name without the `origin/` prefix (`master`) wherever this skill, `backlog`, `gate`,
 `github`, or `gitlab` says `main`:
 
 ```bash
@@ -67,7 +67,7 @@ git switch --no-track -c hotfix/501_retry-queue-drops-jobs origin/main
   `git stash -u`.
 - Reuse an existing branch only when it holds this work. Otherwise pick a clearer slug, not a
   numeric suffix.
-- Leave the branch local, since the `review` skill pushes it. Never commit to `main`, and never
+- Leave the branch local, since the `gate` skill pushes it. Never commit to `main`, and never
   rename or delete a shared branch.
 
 ## Output

@@ -1,5 +1,5 @@
 {
-  "description": "Loads the always-on convention rules at session start. Uses cat, so Windows needs Git Bash.",
+  "description": "Loads the always-on convention rules at session start (uses cat, so Windows needs Git Bash), and draws the agents band above the prompt.",
   "hooks": {
     "SessionStart": [
       {
@@ -12,5 +12,8 @@
         ]
       }
     ]
-  }
+  },
+  "modules": [
+    "./band/register.tsx"
+  ]
 }

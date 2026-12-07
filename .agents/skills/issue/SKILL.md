@@ -1,11 +1,12 @@
 ---
 name: issue
-description: Creates or triages a GitHub, GitLab, or Jira issue with its type, labels, priority, and fields filled from real values. Use when asked to open, file, or report an issue or bug, to triage one named issue, or to turn a finding into a ticket.
+description: Drafts a GitHub, GitLab, or Jira issue with its type, labels, priority, and fields filled from real values, cleans the title and body with the humanizer skill, and creates or triages it only after the user confirms the draft. Use when asked to open, file, or report an issue or bug, to triage one named issue, or to turn a finding into a ticket.
 ---
 
 # Issue
 
 File one issue that does one thing, with every field set from values the tracker actually has.
+Nothing reaches the tracker until the user says yes to the draft.
 
 ## 1. Pick the tracker
 
@@ -19,16 +20,19 @@ When it is unclear, use the `ask` skill: GitHub, GitLab, or Jira. Do not guess.
 
 ## 2. Look for a duplicate
 
-Search with the host skill's duplicates row, or with JQL on Jira. Comment on a match instead of
-opening a duplicate.
+Search with the host skill's duplicates row, or with JQL on Jira. On a match, draft a comment for
+that issue instead of a duplicate, and take the comment through steps 5 and 6.
 
 ## 3. Write
 
 Fill every placeholder in the matching template. On GitHub and GitLab, a Task uses the feature
-template. On Jira, a Feature or a Task uses the story template. The title is imperative, under 72
-characters, with no period. A bug needs the version, steps, expected, and actual result. A feature
-leads with the problem. Split a mixed report into one issue per thing. Keep tokens, `.env` lines,
-and internal hostnames out of the body, and say where the value lives instead.
+template. On Jira, a Feature or a Task uses the story template. A bug needs the version, steps,
+expected, and actual result. A feature leads with the problem. Split a mixed report into one issue
+per thing. Keep tokens, `.env` lines, and internal hostnames out of the body, and say where the
+value lives instead.
+
+The title says what is wrong or what changes, in under 72 characters, with no period. Step 5
+checks it.
 
 ## 4. Classify from real values
 
@@ -47,13 +51,78 @@ files).
 Do not default either field to Medium, and do not raise Priority to jump a queue. When the type,
 Priority, or Effort stays ambiguous, use the `ask` skill.
 
-## 5. Create
+## 5. Remove the tells
 
-Create or triage with the host skill's row. On GitHub one call sets body, type, and labels. Issue
-fields need the `issue_write` MCP tool, so use it when the session has it and the repo has project
-fields. With `gh` alone, put Priority and Effort in the body.
+Run the `humanizer` skill over the title and the body. You wrote them in this task, so fix the
+tells in place, and the first draft the user sees is already clean. Leave quoted text as it is:
+error messages, log lines, commands, and the reporter's own words.
+
+Then read the title on its own, since a list or a search result shows nothing else:
+
+- Name the thing and what it does wrong, or the change. The reader should not need the body.
+- Use the words someone would search for: the page, command, option, or error text.
+- Cut an opener that fits any issue: `Implement`, `Add support for`, `Improve`, `Enhance`,
+  `Fix issue with`.
+- Cut AI vocabulary and vague nouns: `functionality`, `handling`, `improvements`, `issue`,
+  `problem`.
+
+| Before | After |
+| --- | --- |
+| Implement WebOTP | Login page does not let the browser fill in the emailed code |
+| Add support for dark mode | Add a dark mode toggle to the settings page |
+| Fix issue with export functionality | CSV export drops rows after the first 1,000 |
+| Improve error handling | Upload shows a blank page when the file is over 10 MB |
+| Enhance search performance | Search takes 8 seconds on a table with 10,000 rows |
+
+## 6. Ask before creating
+
+Show the whole draft in the reply, then follow the `ask` skill with one question: create it,
+change the draft, or stop. The draft is the detail block for that question:
+
+````md
+---
+
+### 1. Create the issue
+
+- **Where:** `owner/repo` on GitHub
+- **Title:** CSV export drops rows after the first 1,000
+- **Type:** Bug
+- **Labels:** `bug`, `export`
+- **Priority:** High
+- **Effort:** Low
+- **Other fields:** none
+
+```md
+<the body, whole>
+```
+
+**Options**
+
+1. **Create it** (recommended)
+2. Change the draft
+3. Stop
+````
+
+- List every field the create call sets, with its value. On Jira, `Where` is the site and the
+  project key, and the parent, sprint, assignee, and components go under `Other fields`.
+- Create only after `Create it`. One yes covers one issue, so a split report gets one block and
+  one question per issue.
+- After `Change the draft`, make the change, run step 5 again, and ask again.
+- When the answer is stop, or the question is skipped or unanswered, create nothing. Leave the
+  draft in the reply and say that nothing was created.
+- A comment on a duplicate and a triage edit wait for their own yes. Show the comment text or the
+  changed fields as the draft, and ask `Post it`, `Change the draft`, or `Stop`. One `Post it`
+  covers one comment or edit.
+
+## 7. Create
+
+Create or triage with the host skill's row, with the title, body, and fields as confirmed. On
+GitHub one call sets body, type, and labels. Issue fields need the `issue_write` MCP tool, so use
+it when the session has it and the repo has project fields. With `gh` alone, put Priority and
+Effort in the body.
 
 ## Output
 
-One line: the issue URL, then type, labels, Priority, and Effort. For a draft or a triage that
-creates nothing: the title and body, then the create payload.
+Before the answer: the draft block, then the picker. After creating: one line with the issue URL,
+then type, labels, Priority, and Effort. When nothing was created: the draft, the create payload,
+and one line that says nothing was created.

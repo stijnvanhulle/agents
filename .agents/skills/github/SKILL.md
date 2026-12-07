@@ -25,6 +25,8 @@ number acts on the current branch's pull request.
 | Create or triage | `gh issue create --title "<title>" --body-file <body>.md --label <label>` to create, `gh issue edit 12 --add-label <label>` to triage, each with `--type <type>` when the repo has issue types | `issue_write` with `method: "create"` or `"update"`, which also sets `type` and `issue_fields` |
 | Comment | `gh issue comment 12 --body-file <file>` | `add_issue_comment` |
 
+Create, triage, or comment through the `issue` skill.
+
 ```json
 {
   "method": "create", "owner": "<owner>", "repo": "<repo>",
@@ -55,3 +57,8 @@ review thread someone else opened.
 ## Output
 
 The URL of what you read or wrote, and the command or tool that failed when one did.
+
+Write each reference as a link: `[#12](<url>)`, or `[owner/repo#12](<url>)` for another
+repository. Take the URL from `gh issue view 12 --json url` or `gh pr view 12 --json url`, since an
+issue and a pull request share a number format but not a path (`/issues/12`, `/pull/12`). In an
+issue or pull request body on the same repository, the bare `#12` links by itself.

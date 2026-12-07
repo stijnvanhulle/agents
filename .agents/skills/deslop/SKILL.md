@@ -1,6 +1,6 @@
 ---
 name: deslop
-description: Audits a diff or file for over-engineering and AI code and prose tells, then applies only the fixes the user confirms. Use when asked to clean up or simplify a diff or file, or when code looks generated. For a pull request, the `review` skill runs it.
+description: Audits a diff or file for over-engineering and AI code and prose tells, then applies only the fixes the user confirms. Use when asked to clean up or simplify a diff or file, or when code looks generated. For a pull request, the `gate` skill runs it.
 ---
 
 # Deslop
