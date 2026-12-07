@@ -26,6 +26,34 @@ only for the current checkout.
   `conventions` skill loads the file-scoped ones
 - `code-reviewer` subagent
 - `house` output style
+- The agents band above the prompt, with a Draft pane and guards on push, commit, and issue
+  writes
+
+## Band
+
+A row above the prompt, drawn by `hooks/band/register.tsx`. It refreshes after each turn, and
+every minute while checks run.
+
+| Part | What it shows or does |
+| --- | --- |
+| Branch chip | Branch and unpushed commits. Red on `main` or `master` |
+| Diff scope chip | Files and lines `gate` would review. Amber over 400 changed lines |
+| PR and CI chip | `#12` or `!12` as a link, with the checks or the pipeline |
+| Push chip | `push locked` until you say yes to a push in this turn |
+| Buttons | `Gate`, `Open PR`, `Issue`, `Draft`, and `Push` |
+
+The `Draft` button opens a pane with the issue draft. The model fills it with the `show_draft`
+tool right before it asks, so you read the whole draft while the picker is open.
+
+The guards deny the tool call and say why:
+
+- **Push guard:** holds `git push` until a picker answer starts with `Push`, you tap `Push`, or
+  you type "push" in that turn. Pushes to `main` or `master` stay blocked after a yes.
+- **Main guard:** blocks `git commit` on the default branch.
+- **Tracker guard:** holds `gh issue`, `glab issue`, and the Jira write tools until a picker
+  answer starts with `Create` or `Post`. One create per yes.
+
+Run its tests with `claude plugin test tools/claude`.
 
 Try the plugin from this checkout with:
 
