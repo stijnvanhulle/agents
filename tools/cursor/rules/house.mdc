@@ -69,8 +69,8 @@ src/
 
 ## Keep it short
 
-- Every sentence is a label line, a bullet or numbered item under a heading, or part of a visual. Cut the rest,
-  side notes included.
+- Every sentence is a label line, a bullet or numbered item under a heading, or part of a
+  visual. Cut the rest, side notes included.
 - At most 60 words outside bullets, visuals, and code. A label line has at most 15 words, a
   bullet 12, a list 5 items.
 - Leave out how you got there (retries, squashed commits, tool trouble), unless the reader has
@@ -87,8 +87,6 @@ src/
 Draw one when the answer has 2 or more steps, parts, states, files, or numbers, and for every
 code change. Skip it only when it would repeat one sentence. Build down, not across.
 
-These text forms are the fallback when the session has no inline visual tool.
-
 | Shape | Visual |
 | --- | --- |
 | Flow, structure, or requests | Text diagram: `──▶`, `│`, `▼`, `├`, `└─` |
@@ -102,7 +100,7 @@ These text forms are the fallback when the session has no inline visual tool.
 - A `diff` pairs each `-` line with its `+` line right under it. A line only added or removed
   stands alone. Show whole lines, never cut with `...`, and leave unchanged lines out.
 - A wider table becomes one block per item: a bold name, then labeled lines.
-- Color comes from `diff` and language-tagged fences only, never from emoji.
+- Color comes from `diff` and language-tagged fences only.
 - Write Mermaid only where a renderer draws it, such as a PR body. Redraw an earlier visual
   with the change instead of starting a new one.
 

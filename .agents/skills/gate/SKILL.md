@@ -1,6 +1,6 @@
 ---
 name: gate
-description: Reviews a pull request, merge request, or local change and acts only on the findings the user picks, or takes your own branch to merge-ready and opens its PR or MR. Use when asked to review a PR or MR or whether one is ready to merge, and load it before the first commit whenever work will end in a commit, push, or PR, including a session told to push to a branch.
+description: Reviews a PR, MR, or local change and acts only on the findings the user picks, or takes your own branch to merge-ready and opens its PR or MR. Use when asked to review a PR or MR or if one is ready to merge, and before the first commit of work that ends in a commit, push, or PR, including a session told to push to a branch.
 ---
 
 # Gate
@@ -56,9 +56,9 @@ After a push, add new commits instead.
 
 ### 5. Title and body
 
-The title is an imperative Conventional Commit under 72 characters with no period. Take the type
-from the change or the issue label, not `feature` or `hotfix`. Put `Closes #123` in the body, and open the
-issue with the `issue` skill when none exists.
+The title follows step 4's commit rule, with the type from the change or the issue label, not
+`feature` or `hotfix`. Put `Closes #123` in the body, and open the issue with the `issue` skill
+when none exists.
 
 Fill `.github/pull_request_template.md` when it exists, without deleting sections. Otherwise use:
 
@@ -69,8 +69,8 @@ Fill `.github/pull_request_template.md` when it exists, without deleting section
 - Release impact: the changeset, docs-only, and breaking boxes match the diff.
 - Impact: who is affected, and any migration.
 
-Match the format of recently merged PRs in the repo. Keep each section short: when the body runs long, cut
-background, not sections. Run `humanizer` over the prose.
+Match the format of recently merged PRs in the repo. Keep each section short: when the body runs
+long, cut background, not sections. Run `humanizer` over the prose.
 
 ### 6. Gate, then push
 
@@ -87,8 +87,8 @@ Run any step that did not run. When you cannot, stop and name the skipped steps 
 pushing.
 
 Pushing publishes the commits, so follow the `ask` skill first: name the branch and offer push and
-open the PR, push only, or stop. A yes covers that branch only, and `main` is never pushed. On stop, leave the commits local
-and say so.
+open the PR, push only, or stop. A yes covers that branch only, and `main` is never pushed. On
+stop, leave the commits local and say so.
 
 ```bash
 git push -u origin <branch>

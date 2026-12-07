@@ -1,6 +1,6 @@
 ---
 name: ask
-description: Puts a decision to the user through the client's native picker, or a lettered list when none exists. Use for any question with discrete answers, such as a push, a version bump, or which findings to fix, even when no other skill says to ask.
+description: Asks the user to decide through the native picker, or a lettered list when there is none. Use for any question with discrete answers, such as a push, a bump, or which findings to fix, even when no skill says to ask.
 ---
 
 # Ask
@@ -19,12 +19,11 @@ Use the first one the session has. Never call a tool that is not available.
 | `request_user_input` | Codex Plan mode | [references/codex.md](references/codex.md) |
 | None | Lettered options in chat, same order plus `Other`. Ask for the letter | |
 
-Read only the file for the tool you use: those pickers have their own limits.
+Read only the file for the tool you use.
 
 ## 2. Show the details
 
-In the same reply, before the picker call, write one block per decision. The picker covers the
-chat on mobile, so the blocks are the only place to judge a decision. Stack them, never in a
+In the same reply, before the picker call, write one block per decision, stacked and never in a
 table.
 
 ````md
@@ -51,8 +50,7 @@ table.
 4. Skip
 ````
 
-1. A `---` rule, then a `###` heading: the number of the decision and its short name. No mark
-   in front.
+1. A `---` rule and a `###` heading with the decision's number and short name, no mark in front.
 2. Bullets with a bold key, one sentence each:
    - `Severity`: blocking, should fix, or nit, for a finding only.
    - `Where`: `path:line`, the PR, or the setting.

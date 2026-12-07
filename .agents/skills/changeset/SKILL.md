@@ -1,6 +1,6 @@
 ---
 name: changeset
-description: Writes or reviews a Changesets release note with the correct semver bump. Use whenever a change reaches a versioned package, before its commit, when asked to add, write, or check a changeset, or before a PR that needs one.
+description: Writes or reviews a Changesets release note with the right semver bump. Use before committing a change to a versioned package, when asked to add, write, or check a changeset, or before a PR that needs one.
 ---
 
 # Changeset
@@ -26,9 +26,8 @@ Use the bump the command passed when it is `patch`, `minor`, or `major`. Otherwi
 `ask` skill with `patch`, `minor`, and `major`, even when the table settles it. Recommend
 the bump the repo's recent changesets or `CHANGELOG.md` give the same kind of change, and name
 the entries you matched. When that history differs from the table, as in a repo that ships new
-options as patches, recommend the history's bump and offer the table's as the alternative. Write no file until the
-bump is known. Do not default to `patch` and report it as a guess. When the question goes
-unanswered, stop and say the bump is missing.
+options as patches, recommend the history's bump and offer the table's as the alternative. Write
+no file until the bump is known.
 
 ## 3. Write the file
 

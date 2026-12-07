@@ -1,6 +1,6 @@
 ---
 name: deslop
-description: Audits a diff or file for over-engineering and AI code and prose tells, then applies only the fixes the user confirms. Use when asked to clean up or simplify a diff or file, or when code looks generated. For a pull request, the `gate` skill runs it.
+description: Audits a diff or file for over-engineering and AI code and prose tells, then applies only confirmed fixes. Use when asked to clean up or simplify a diff or file, or when code looks generated. For a PR, `gate` runs it.
 ---
 
 # Deslop
@@ -47,11 +47,10 @@ Load the `conventions` rules that match the changed files, and report code that 
 A request to review, assess, or explain a diff is audit-only: report and stop, unless the user
 also asked for fixes or already approved them. Otherwise write the findings list in chat (see
 Output), then, in the same reply, follow the `ask` skill with one question per finding, or per
-group that shares one fix. Ask in plain words (`The enabled flag in Studio is never read. Remove
-it?`) and offer the concrete fixes, such as `Remove the flag` and `Inline it at its one caller`,
-then `Skip`. Group the nits that are a plain convention fix into one question per file. Every
-other finding gets its own question, so send a follow-up call when the picker takes fewer
-questions than there are findings.
+group that shares one fix. Offer the concrete fixes, such as `Remove the flag` or `Inline it at
+its one caller`, then `Skip`. Group the nits that are a plain convention fix into one question
+per file. Every other finding gets its own question, so send a follow-up call when the picker
+takes fewer questions than there are findings.
 
 ## 4. Apply only what was confirmed
 
@@ -66,7 +65,6 @@ questions than there are findings.
 
 ## Output
 
-The `ask` detail blocks, one per finding: the name, `path:line`, the rung or tell, why it
-needs to change, and the options with your recommendation first and in bold. Never a prose summary.
-End with one bullet for what you checked
-and found fine. After applying, one bullet per change and one per skipped finding.
+The `ask` detail blocks, one per finding, with the rung or tell as the problem. Never a prose
+summary. End with one bullet for what you checked and found fine. After applying, one bullet per
+change and one per skipped finding.

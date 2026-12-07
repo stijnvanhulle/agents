@@ -1,12 +1,13 @@
 ---
 name: tech-debt
-description: Audits a whole codebase or module for tech debt and publishes the cited findings as a page. Use only when asked for a tech debt audit, a codebase health check, or an architecture or code quality review of an entire repo or module. For a diff or a pull request, use `deslop` or `gate`.
+description: Audits a whole codebase or module for tech debt and publishes the cited findings as a page. Use only when asked for a tech debt audit, a codebase health check, or an architecture or code quality review of a whole repo or module, not a diff or PR.
 ---
 
 # Tech debt
 
 Audit the codebase as it is and publish the findings as a page. The audit changes no code and
-adds no file to the repo. The input is an optional path, such as `src/payments`, that scopes the audit to one module.
+adds no file to the repo. The input is an optional path, such as `src/payments`, that scopes the
+audit to one module.
 
 Every finding cites `path:line`. A finding without a citation is an impression, so leave it out.
 Read the code before you judge it, since a pattern that looks wrong alone may hold something up.
@@ -23,9 +24,6 @@ Form no opinion before you understand the system.
 
    ```bash
    git log --oneline -200
-   ```
-
-   ```bash
    git log --stat --since="6 months ago"
    ```
 
