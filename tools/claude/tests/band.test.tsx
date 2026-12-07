@@ -30,6 +30,7 @@ const FEATURE: Record<string, string> = {
     '# branch.oid abc\n# branch.head feature/x\n# branch.upstream origin/feature/x\n# branch.ab +2 -0\n1 .M N... 100644 100644 100644 a b src/a.ts\n? new.ts\n',
   'git symbolic-ref --short refs/remotes/origin/HEAD': 'origin/main\n',
   'git diff --shortstat HEAD': ' 1 file changed, 10 insertions(+), 2 deletions(-)\n',
+  'git rev-list --count origin/main..HEAD': '2\n',
   'git branch --show-current': 'feature/x\n',
   'git remote get-url origin': 'git@github.com:o/r.git\n',
   'gh pr view --json number,url,state,statusCheckRollup': JSON.stringify(PR),
@@ -173,8 +174,13 @@ describe('band', () => {
     await clock.settle()
 
     const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-    expect((await ui.find({ type: 'Text', text: /feature\/x/ }))?.text).toBe('⎇ feature/x ↑2')
-    expect((await ui.find({ type: 'Text', text: /files/ }))?.text).toBe('2 files +10 −2 uncommitted')
+    expect((await ui.find({ type: 'Text', text: '●' }))?.props.color).toBe('warning')
+    expect(await ui.find({ type: 'Text', text: 'feature/x' })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: '2 ahead' })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: '2 files' })).toBeDefined()
+    expect((await ui.find({ type: 'Text', text: '+10' }))?.props.color).toBe('success')
+    expect((await ui.find({ type: 'Text', text: '−2' }))?.props.color).toBe('error')
+    expect(await ui.find({ type: 'Text', text: 'locked' })).toBeDefined()
     expect((await ui.find({ type: 'Link' }))?.props.href).toBe(PR.url)
     expect((await ui.find({ type: 'Text', text: /checks/ }))?.text).toBe('1/2 checks')
     expect(await ui.find({ key: 'gate' })).toBeDefined()

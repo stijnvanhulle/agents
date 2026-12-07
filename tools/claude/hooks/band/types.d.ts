@@ -11,7 +11,15 @@ export type Git = {
    */
   base: string
   isDefault: boolean
+  /**
+   * The tree has uncommitted or untracked changes.
+   */
+  isDirty: boolean
   hasUpstream: boolean
+  /**
+   * Commits ahead of `origin/<base>`.
+   */
+  ahead: number
   /**
    * Commits not on the remote yet: ahead of the upstream, or of `origin/<base>` without one.
    */

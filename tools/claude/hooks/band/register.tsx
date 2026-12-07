@@ -57,9 +57,7 @@ async function readGit($: EngineInterface, cwd: string): Promise<Git | null> {
 
   const status = parseStatus(text)
   const base = await defaultBranch($, cwd)
-  const unpushed = status.hasUpstream
-    ? status.ahead
-    : Number((await run($, ['git', 'rev-list', '--count', `origin/${base}..HEAD`], cwd))?.trim() ?? 0)
+  const ahead = Number((await run($, ['git', 'rev-list', '--count', `origin/${base}..HEAD`], cwd))?.trim() ?? 0)
   const isDirty = status.changed + status.untracked > 0
   const stat = parseShortstat((await run($, ['git', 'diff', '--shortstat', isDirty ? 'HEAD' : `origin/${base}...HEAD`], cwd)) ?? '')
 
@@ -67,8 +65,10 @@ async function readGit($: EngineInterface, cwd: string): Promise<Git | null> {
     branch: status.branch,
     base,
     isDefault: isProtected(status.branch, base),
+    isDirty,
     hasUpstream: status.hasUpstream,
-    unpushed,
+    ahead,
+    unpushed: status.hasUpstream ? status.ahead : ahead,
     scope: { kind: isDirty ? 'changes' : 'branch', ...stat, files: stat.files + status.untracked },
   }
 }
@@ -319,29 +319,37 @@ export const register: Register = on => {
     const mine = (
       <Box flexDirection="row" alignItems="center" gap={2} width={e.props.bodyColumns}>
         {git && (
-          <Text color={git.isDefault ? 'error' : undefined}>
-            ⎇ {git.branch}
-            {git.unpushed > 0 ? ` ↑${git.unpushed}` : ''}
-            {feature && !feature.hasUpstream ? ' not pushed' : ''}
-          </Text>
+          <Box flexDirection="row" gap={1}>
+            {/* Green on a clean feature branch, amber with uncommitted changes, red on the default branch. */}
+            <Text color={git.isDefault ? 'error' : git.isDirty ? 'warning' : 'success'}>●</Text>
+            <Text bold>{git.branch}</Text>
+            {git.ahead > 0 && <Text dimColor>{git.ahead} ahead</Text>}
+            {feature && !feature.hasUpstream && <Text dimColor>not pushed</Text>}
+          </Box>
         )}
         {git && git.scope.files > 0 && (
-          <Text color={lines > LARGE ? 'warning' : undefined}>
-            {git.scope.files} files +{git.scope.added} −{git.scope.removed}{' '}
-            {git.scope.kind === 'changes' ? 'uncommitted' : `vs ${git.base}`}
-          </Text>
+          <Box flexDirection="row" gap={1}>
+            <Text bold color={lines > LARGE ? 'warning' : undefined}>
+              {git.scope.files} {git.scope.files === 1 ? 'file' : 'files'}
+            </Text>
+            <Text color="success">+{git.scope.added}</Text>
+            <Text color="error">−{git.scope.removed}</Text>
+          </Box>
         )}
         {request && (
           <Box flexDirection="row" gap={1}>
             <Link href={request.url} label={request.ref} />
             {request.checks !== '' && <Text color={ciColor}>{request.checks}</Text>}
-            {request.state !== 'open' && <Text dimColor>{request.state}</Text>}
+            {request.state !== 'open' && <Text dimColor>· {request.state}</Text>}
           </Box>
         )}
         {feature && (
-          <Text color={canPush ? 'success' : undefined} dimColor={!canPush}>
-            push {canPush ? 'open' : 'locked'}
-          </Text>
+          <Box flexDirection="row" gap={1}>
+            <Text dimColor>push</Text>
+            <Text bold color={canPush ? 'success' : undefined}>
+              {canPush ? 'open' : 'locked'}
+            </Text>
+          </Box>
         )}
         <Box flexGrow={1} />
         {git && <Button key="gate" plain label="Gate" onPress={() => $.command.run({ command: 'agents:gate', args: '' })} />}
