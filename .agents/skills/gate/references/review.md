@@ -2,16 +2,9 @@
 
 ## 1. Scope the change
 
-Review the smallest diff that answers the request. Take the first row that matches:
-
-| Input | Scope | Diff |
-| --- | --- | --- |
-| `#12`, `!12`, `owner/repo#12`, or a request URL | That request | The host skill's diff row |
-| Nothing, with uncommitted changes | Those changes | `git diff HEAD`, plus the untracked files in `git status --short` |
-| Nothing, on a clean tree | The branch since it left `main` | `git diff origin/main...HEAD` |
-
-Judge the lines the diff changes. Read unchanged code only to check a changed line against what it
-calls or what calls it. A problem on a line the diff does not touch stays out of the findings.
+Review the smallest diff that answers the request. For `#12`, `!12`, `owner/repo#12`, or a
+request URL, the scope is that request, with the host skill's diff row. Otherwise take the `git`
+skill's scope. A problem on a line the diff does not touch stays out of the findings.
 
 When the user asks for a full review in words, also read each changed file whole with its callers,
 or every file under the path they name. Never widen the scope on your own. For a whole codebase,

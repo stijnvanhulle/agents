@@ -5,7 +5,8 @@ description: Audits a diff or file for over-engineering and AI code and prose te
 
 # Deslop
 
-Find what a diff adds that the task did not need, and remove only what the user confirms.
+Find what a diff adds that the task did not need, and remove only what the user confirms. Take the
+diff from the `git` skill's scope.
 
 ## 1. Walk the reuse-first ladder
 

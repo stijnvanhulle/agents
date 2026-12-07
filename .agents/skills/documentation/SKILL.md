@@ -14,6 +14,8 @@ they differ from this skill. Without a docs folder, default to the Nuxt Content 
 files in descriptive kebab-case (`multipart-form-data.md`, not `form.md`), since the name becomes
 the URL.
 
+For a review with no page named, take the changed pages from the `git` skill's scope.
+
 When a request removes or rewrites content across pages, list each passage first and use the
 `ask` skill for anything a reader relies on before you delete it.
 

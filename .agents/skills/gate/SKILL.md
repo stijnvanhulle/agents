@@ -8,7 +8,7 @@ description: Reviews a pull request, merge request, or local change and acts onl
 Two modes for a pull request or merge request. Review judges a request someone opened, or one you
 want checked before merging, and acts only on what the user picks. Open PR takes your own branch
 to merge-ready and opens the request, in order. `main` stands for the default branch, as the
-`branch` skill's step 4 defines it.
+`git` skill's step 1 defines it.
 
 ## Review
 
