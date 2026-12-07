@@ -188,7 +188,7 @@ describe('tracker guard', () => {
 })
 
 describe('band', () => {
-  test('shows the branch, the diff scope, the PR link, and the buttons', async ($, on) => {
+  test('shows the branch, the diff scope, and the buttons, with the PR row behind a tap on the branch', async ($, on) => {
     const clock = world(on, FEATURE)
     on('tool.register', () => ({ value: { tool: 'mcp__agents__show_draft', dispose: async () => undefined } }) as never)
     on('session.start', ($, e) => ({ cwd: e.cwd }))
@@ -202,11 +202,21 @@ describe('band', () => {
     expect(await ui.find({ type: 'Text', text: '2 files' })).toBeDefined()
     expect((await ui.find({ type: 'Text', text: '+10' }))?.props.color).toBe('success')
     expect((await ui.find({ type: 'Text', text: '−2' }))?.props.color).toBe('error')
-    expect((await ui.find({ key: 'push' }))?.props.label).toBe('2 to push locked')
-    expect((await ui.find({ type: 'Link' }))?.props.href).toBe(PR.url)
-    expect((await ui.find({ type: 'Text', text: /checks/ }))?.text).toBe('1/2 checks')
     expect(await ui.find({ key: 'gate' })).toBeDefined()
     expect(await ui.find({ key: 'open-pr' })).toBeUndefined()
+
+    // Collapsed: the caret carries the running checks' color, the PR row is hidden.
+    expect((await ui.find({ type: 'Text', text: '▸' }))?.props.color).toBe('warning')
+    expect(await ui.find({ type: 'Link' })).toBeUndefined()
+
+    await ui.press({ key: 'branch' })
+    expect(await ui.find({ type: 'Text', text: '▾' })).toBeDefined()
+    expect((await ui.find({ type: 'Link' }))?.props.href).toBe(PR.url)
+    expect((await ui.find({ type: 'Text', text: /checks/ }))?.text).toBe('1/2 checks')
+    expect((await ui.find({ key: 'push' }))?.props.label).toBe('2 to push locked')
+
+    await ui.press({ key: 'branch' })
+    expect(await ui.find({ type: 'Link' })).toBeUndefined()
     await ui.unmount()
   })
 
@@ -218,6 +228,7 @@ describe('band', () => {
     await clock.settle()
 
     const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+    await ui.press({ key: 'branch' })
     expect((await ui.find({ type: 'Svg' }))?.props.alt).toBe('Push locked')
     expect((await ui.find({ key: 'push' }))?.props.label).toBe('2 to push')
     await ui.unmount()

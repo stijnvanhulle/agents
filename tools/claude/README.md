@@ -36,7 +36,7 @@ every minute while checks run.
 
 | Part | What it shows or does |
 | --- | --- |
-| Branch chip | Branch and unpushed commits. Red on `main` or `master` |
+| Branch chip | Branch and unpushed commits. Red on `main` or `master`. A tap shows or hides the second row with the PR and Push chips, and the caret carries the CI color while it is hidden |
 | Diff scope chip | Files and lines `gate` would review. Amber over 400 changed lines |
 | PR and CI chip | `#12` or `!12` as a link, with the checks or the pipeline |
 | Push button | Commits waiting for the remote, such as `2 to push`, beside a lock icon. A tap asks to push, and the lock opens green after your yes in this turn. The terminal writes `locked` and `open` |

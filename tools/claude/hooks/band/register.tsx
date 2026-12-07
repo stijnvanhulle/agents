@@ -6,7 +6,7 @@ import type { Band, Draft, Git, Request } from './types'
 
 const PANE = 'agents-draft'
 const DRAFT_TOOL = 'mcp__agents__show_draft'
-const EMPTY: Band = { git: null, request: null, draft: null, canPush: false }
+const EMPTY: Band = { git: null, request: null, draft: null, canPush: false, isExpanded: false }
 const band = atom({ plugin: 'agents', key: 'band' } as const, EMPTY)
 
 // Jira, GitHub, and GitLab tools that write an issue or a comment on one.
@@ -326,7 +326,7 @@ export const register: Register = on => {
 
     // Other mods share this slot: theirs draw below ours. next(e) rejects only when nothing answers beneath.
     const below = await next(e).catch(() => undefined)
-    const { git, request, draft, canPush } = await read($, band)
+    const { git, request, draft, canPush, isExpanded } = await read($, band)
     const { Box, Button, Link, Text } = $.ui.resolve(e)
     // The terminal has no Svg, so it spells the lock out.
     const Svg = e.surface === 'terminal' ? undefined : $.ui.resolve(e).Svg
@@ -336,57 +336,86 @@ export const register: Register = on => {
     const ciColor =
       request?.ci === 'passed' ? 'success' : request?.ci === 'failed' ? 'error' : request?.ci === 'running' ? 'warning' : undefined
 
+    const showPush = feature !== null && (feature.unpushed > 0 || canPush)
+    // The second row holds the request and the push chip. A tap on the branch shows or hides it.
+    const hasDetails = request !== null || showPush
+    const isOpen = hasDetails && isExpanded === true
+    // Green on a clean feature branch, amber with uncommitted changes, red on the default branch.
+    const dot = <Text color={git?.isDefault ? 'error' : git?.isDirty ? 'warning' : 'success'}>●</Text>
+
     const mine = (
-      <Box flexDirection="row" alignItems="center" gap={2} width={e.props.bodyColumns}>
-        {git && (
-          <Box flexDirection="row" gap={1}>
-            {/* Green on a clean feature branch, amber with uncommitted changes, red on the default branch. */}
-            <Text color={git.isDefault ? 'error' : git.isDirty ? 'warning' : 'success'}>●</Text>
-            <Text bold>{git.branch}</Text>
-            {git.ahead > 0 && <Text dimColor>{git.ahead} ahead</Text>}
+      <Box flexDirection="column" width={e.props.bodyColumns}>
+        <Box flexDirection="row" alignItems="center" gap={2}>
+          {git && (
+            <Box flexDirection="row" alignItems="center" gap={1}>
+              {hasDetails ? (
+                <Button
+                  key="branch"
+                  plain
+                  label={`${git.branch}, ${isOpen ? 'hide' : 'show'} the request row`}
+                  onPress={() => update($, band, b => ({ ...b, isExpanded: !b.isExpanded }))}
+                >
+                  {/* Collapsed, the caret carries the CI color so a red check still shows. */}
+                  <Text color={isOpen ? undefined : ciColor} dimColor={isOpen || ciColor === undefined}>
+                    {isOpen ? '▾' : '▸'}
+                  </Text>{' '}
+                  {dot} <Text bold>{git.branch}</Text>
+                </Button>
+              ) : (
+                <Box flexDirection="row" gap={1}>
+                  {dot}
+                  <Text bold>{git.branch}</Text>
+                </Box>
+              )}
+              {git.ahead > 0 && <Text dimColor>{git.ahead} ahead</Text>}
+            </Box>
+          )}
+          {git && git.scope.files > 0 && (
+            <Box flexDirection="row" gap={1}>
+              <Text bold color={lines > LARGE ? 'warning' : undefined}>
+                {git.scope.files} {git.scope.files === 1 ? 'file' : 'files'}
+              </Text>
+              <Text color="success">+{git.scope.added}</Text>
+              <Text color="error">−{git.scope.removed}</Text>
+            </Box>
+          )}
+          <Box flexGrow={1} />
+          {/* One tight group at the right edge: the desktop draws native buttons with their own padding. */}
+          <Box flexDirection="row" alignItems="center" gap="xs">
+            {git && <Button key="gate" plain label="Gate" onPress={() => $.command.run({ command: 'agents:gate', args: '' })} />}
+            {feature && request === null && (
+              <Button key="open-pr" plain label="Open PR" onPress={() => $.command.run({ command: 'agents:create-pr', args: '' })} />
+            )}
+            {draft && <Button key="draft" plain label="Draft" onPress={() => $.ui.open({ id: PANE, title: 'Draft' })} />}
           </Box>
-        )}
-        {git && git.scope.files > 0 && (
-          <Box flexDirection="row" gap={1}>
-            <Text bold color={lines > LARGE ? 'warning' : undefined}>
-              {git.scope.files} {git.scope.files === 1 ? 'file' : 'files'}
-            </Text>
-            <Text color="success">+{git.scope.added}</Text>
-            <Text color="error">−{git.scope.removed}</Text>
-          </Box>
-        )}
-        {request && (
-          <Box flexDirection="row" gap={1}>
-            <Link href={request.url} label={request.ref} />
-            {request.checks !== '' && <Text color={ciColor}>{request.checks}</Text>}
-            {request.state !== 'open' && <Text dimColor>· {request.state}</Text>}
-          </Box>
-        )}
-        {/* One push chip: what waits on the remote, locked until a yes in this turn. Locked, a tap asks to push. */}
-        {feature && (feature.unpushed > 0 || canPush) && (
-          <Box flexDirection="row" alignItems="center" flexShrink={0} gap={1}>
-            {Svg && <Svg source={canPush ? UNLOCK_SVG : LOCK_SVG} alt={canPush ? 'Push open' : 'Push locked'} width={14} height={14} />}
-            {canPush ? (
-              <Text color="success">{Svg ? waiting : `${waiting} open`}</Text>
-            ) : (
-              <Button
-                key="push"
-                plain
-                label={Svg ? waiting : `${waiting} locked`}
-                onPress={() => $.prompt.submit({ text: `Push \`${feature.branch}\`.`, asUser: true })}
-              />
+        </Box>
+        {isOpen && (
+          <Box flexDirection="row" alignItems="center" gap={2} paddingLeft={2}>
+            {request && (
+              <Box flexDirection="row" gap={1}>
+                <Link href={request.url} label={request.ref} />
+                {request.checks !== '' && <Text color={ciColor}>{request.checks}</Text>}
+                {request.state !== 'open' && <Text dimColor>· {request.state}</Text>}
+              </Box>
+            )}
+            {/* One push chip: what waits on the remote, locked until a yes in this turn. Locked, a tap asks to push. */}
+            {feature && showPush && (
+              <Box flexDirection="row" alignItems="center" flexShrink={0} gap={1}>
+                {Svg && <Svg source={canPush ? UNLOCK_SVG : LOCK_SVG} alt={canPush ? 'Push open' : 'Push locked'} width={14} height={14} />}
+                {canPush ? (
+                  <Text color="success">{Svg ? waiting : `${waiting} open`}</Text>
+                ) : (
+                  <Button
+                    key="push"
+                    plain
+                    label={Svg ? waiting : `${waiting} locked`}
+                    onPress={() => $.prompt.submit({ text: `Push \`${feature.branch}\`.`, asUser: true })}
+                  />
+                )}
+              </Box>
             )}
           </Box>
         )}
-        <Box flexGrow={1} />
-        {/* One tight group at the right edge: the desktop draws native buttons with their own padding. */}
-        <Box flexDirection="row" alignItems="center" gap="xs">
-          {git && <Button key="gate" plain label="Gate" onPress={() => $.command.run({ command: 'agents:gate', args: '' })} />}
-          {feature && request === null && (
-            <Button key="open-pr" plain label="Open PR" onPress={() => $.command.run({ command: 'agents:create-pr', args: '' })} />
-          )}
-          {draft && <Button key="draft" plain label="Draft" onPress={() => $.ui.open({ id: PANE, title: 'Draft' })} />}
-        </Box>
       </Box>
     )
 

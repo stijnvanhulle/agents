@@ -48,6 +48,10 @@ export type Band = {
    * The person said yes to a push in this turn.
    */
   canPush: boolean
+  /**
+   * The request and push row under the branch is shown. A tap on the branch toggles it.
+   */
+  isExpanded: boolean
 }
 
 declare module 'claude-code' {
