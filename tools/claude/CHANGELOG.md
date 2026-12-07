@@ -1,5 +1,28 @@
 # @stijnvanhulle/claude-plugin
 
+## 2.17.0
+
+### Minor Changes
+
+- [#83](https://github.com/stijnvanhulle/agents/pull/83) [`0c6ef49`](https://github.com/stijnvanhulle/agents/commit/0c6ef49a6217eae504bd687765c03e3c3a38c020) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - A new `git` skill picks the diff a skill audits, and `gate`, `deslop`, `humanizer`, `documentation`, `jsdoc`, and `conventions` use it.
+  
+  - With no file named, they check the uncommitted changes, or the branch against the default branch on a clean tree.
+  - `deslop` no longer audits the whole branch plus the uncommitted changes.
+
+### Patch Changes
+
+- [#82](https://github.com/stijnvanhulle/agents/pull/82) [`fdc1a70`](https://github.com/stijnvanhulle/agents/commit/fdc1a7032525ef1c00836ec49b819dbddf7c7f47) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - The agents band adds `Deslop` and `Humanizer` buttons, left of `Gate`, that run those skills on the folder it follows.
+
+- [#79](https://github.com/stijnvanhulle/agents/pull/79) [`253ac69`](https://github.com/stijnvanhulle/agents/commit/253ac69f00231782f54c946153c77684291ef75b) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - The agents band's details row lines up with the branch instead of starting two columns in.
+
+- [#79](https://github.com/stijnvanhulle/agents/pull/79) [`0b216c9`](https://github.com/stijnvanhulle/agents/commit/0b216c9a1e0c1416168fc7d361e451eb1247c04f) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - Hovering the agents band's branch, diff pill, or buttons shows a hint: why the dot has its color, what the diff counts, and what `Gate`, `Open PR`, `Draft`, and `Push` do.
+
+- [#81](https://github.com/stijnvanhulle/agents/pull/81) [`c253a6c`](https://github.com/stijnvanhulle/agents/commit/c253a6c67dba89d34e9392b7b0b2b8e35dd9bd3c) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - Every Claude Code session loads about 125 fewer tokens, and `ask` groups up to 10 questions per picker call.
+  
+  - Moves the `github` skill's MCP tools to `references/mcp.md`, so a `gh` run loads 268 fewer tokens.
+  - Trims repeated text from `gate`, `deslop`, `issue`, `gitlab`, the `gate` subagent, and three rules.
+  - Puts picker previews in a fenced `diff`, so `-` and `+` lines no longer render as bullets.
+
 ## 2.16.2
 
 ### Patch Changes
