@@ -77,8 +77,8 @@ Run `humanizer` over anything you post, since you wrote it in this task.
 One line naming the scope and its diff, such as "uncommitted changes" or
 "`feature/x` against `main`". Then the `ask` detail blocks, one per finding, grouped by severity
 (blocking, should-fix, nit) within pass order. Start the problem line with the severity and the
-pass. Then one row per Open PR step with pass or fail and the reason. A miss that cannot change
-after the push is a fail marked "left as is". End with one bullet naming what you checked and
-found fine, including CI and mergeability, and the verdict: ready, or what blocks it. After
-acting: the review or comment URL, or "not posted", and one bullet per fix left in the working
-tree.
+pass. Then one row per Open PR step that fails, with the reason, and one line naming the steps
+that pass. A miss that cannot change after the push is a fail marked "left as is". End with one
+bullet naming what you checked and found fine, including CI and mergeability, and the verdict:
+ready, or what blocks it. After acting: the review or comment URL, or "not posted", and one
+bullet per fix left in the working tree.
