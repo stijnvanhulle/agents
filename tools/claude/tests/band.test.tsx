@@ -219,6 +219,8 @@ describe('band', () => {
     const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
     expect((await ui.find({ type: 'Text', text: '●' }))?.props.color).toBe('warning')
     expect(await ui.find({ type: 'Text', text: 'feature/x' })).toBeDefined()
+    expect(await ui.find({ key: 'deslop' })).toBeDefined()
+    expect(await ui.find({ key: 'humanizer' })).toBeDefined()
     expect(await ui.find({ key: 'gate' })).toBeDefined()
     expect(await ui.find({ key: 'open-pr' })).toBeUndefined()
 
@@ -269,6 +271,8 @@ describe('band', () => {
     const hints = (await ui.findAll({ type: 'Box' })).filter(({ props }) => props.display === 'none')
     expect(hints.map(({ text }) => text)).toEqual([
       '2 files not committed. Tap to hide details',
+      'Find over-engineering and AI tells in the changes',
+      'Find AI writing tells in the changed text',
       'Review the uncommitted changes or the branch',
       'Uncommitted changes Gate reviews',
       'Tap to allow a push of feature/x in this turn',
@@ -321,7 +325,7 @@ describe('band', () => {
     await ui.unmount()
   })
 
-  test('follows the worktree the agent commits in, and runs Open PR there', async ($, on) => {
+  test('follows the worktree the agent commits in, and runs Deslop, Humanizer, and Open PR there', async ($, on) => {
     // In /work, git answers for feature/y with one commit to push and no pull request.
     const work: Record<string, string> = {
       ...QUIET,
@@ -351,8 +355,14 @@ describe('band', () => {
     expect(await ui.find({ type: 'Text', text: 'feature/y' })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: 'work' })).toBeDefined()
 
+    await ui.press({ key: 'deslop' })
+    await ui.press({ key: 'humanizer' })
     await ui.press({ key: 'open-pr' })
-    expect(runs).toEqual([{ command: 'agents:create-pr', args: 'in /work' }])
+    expect(runs).toEqual([
+      { command: 'agents:deslop', args: 'in /work' },
+      { command: 'agents:humanizer', args: 'in /work' },
+      { command: 'agents:create-pr', args: 'in /work' },
+    ])
 
     await bash($, 'git commit -m "y"')
     expect(await ui.find({ type: 'Text', text: 'feature/x' })).toBeDefined()
