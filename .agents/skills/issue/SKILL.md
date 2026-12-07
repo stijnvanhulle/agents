@@ -1,6 +1,6 @@
 ---
 name: issue
-description: Drafts a GitHub, GitLab, or Jira issue with its type, labels, priority, and fields filled from real values, cleans the title and body with the humanizer skill, and creates or triages it only after the user confirms the draft. Use when asked to open, file, or report an issue or bug, to triage one named issue, or to turn a finding into a ticket.
+description: Drafts a GitHub, GitLab, or Jira issue with its type, labels, and fields set from real values, and creates or triages it only after the user confirms the draft. Use when asked to open, file, or report an issue or bug, to triage one named issue, or to turn a finding into a ticket.
 ---
 
 # Issue

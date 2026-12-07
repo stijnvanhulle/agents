@@ -1,6 +1,6 @@
 ---
 name: gate
-description: Reviews TypeScript changes in this monorepo for correctness, security, maintainability, over-engineering, code and prose AI tells, and JSDoc, and returns findings for the caller to put through the `ask` skill. Use after implementing a feature, before opening a PR, or from the `gate` skill on a pull request.
+description: Reviews a TypeScript diff for correctness, security, conventions, over-engineering, AI tells, and JSDoc, and returns findings without editing. Use after implementing a feature, before opening a PR, or from the `gate` skill.
 tools: Read, Grep, Glob
 ---
 
