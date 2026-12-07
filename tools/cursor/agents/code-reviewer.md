@@ -1,6 +1,6 @@
 ---
 name: code-reviewer
-description: Reviews TypeScript changes in this monorepo for correctness, security, maintainability, over-engineering, code and prose AI tells, and JSDoc, and returns findings for the caller to put through the `ask` skill. Use after implementing a feature, before opening a PR, or from the `review` skill on a pull request.
+description: Reviews TypeScript changes in this monorepo for correctness, security, maintainability, over-engineering, code and prose AI tells, and JSDoc, and returns findings for the caller to put through the `ask` skill. Use after implementing a feature, before opening a PR, or from the `gate` skill on a pull request.
 model: inherit
 readonly: true
 ---
@@ -51,6 +51,6 @@ severity (blocking, should-fix, nit) within each category above, in the order th
 listed.
 
 You inspect code only and never edit files or ask the user. Return the findings list to the
-caller, which puts them through the `ask` skill (the `review` skill does this for a pull request)
+caller, which puts them through the `ask` skill (the `gate` skill does this for a pull request)
 and hands each confirmed fix to the skill that owns its category (`deslop`, `jsdoc`, `humanizer`,
 `documentation`).

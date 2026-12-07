@@ -1,9 +1,9 @@
 ---
-name: review
+name: gate
 description: Reviews or ships a GitHub pull request or GitLab merge request. Review mode reads the request, runs the conventions, deslop, jsdoc, humanizer, and documentation passes, then asks what to do with each finding and with the request (comment, request changes, approve, fix, or close). Ship mode takes your own branch to merge-ready, including branch name, checks, changeset, commits, title, body, push, and CI. Use when asked to review a PR or MR or whether one is ready to merge, and load it before the first commit whenever work will end in a commit, push, or PR, including a session told to push to a branch.
 ---
 
-# Review
+# Gate
 
 Two modes for a pull request or merge request. Review judges a request someone opened, or one you
 want checked before merging, and acts only on what the user picks. Ship takes your own branch to
