@@ -704,15 +704,14 @@ export const register: Register = on => {
           </Box>
         </Box>
         {isOpen && (
-          <Box flexDirection="row" alignItems="center" gap={2} paddingLeft={4}>
+          <Box flexDirection="row" alignItems="center" gap={2} paddingLeft={3}>
             {git && git.ahead > 0 && <Text dimColor>{git.ahead} ahead</Text>}
-            {/* A pill like the desktop's own diff chip. The terminal has no icon or border room, so it names the files. */}
+            {/* The diff chip has no border or fill: the desktop draws both as a tall card. The terminal has no icon room, so it names the files. */}
             {git && git.scope.files > 0 && (
               <Box
                 flexDirection="row"
                 alignItems="center"
                 gap={Svg ? 'xs' : 1}
-                {...(Svg ? { borderStyle: 'round', borderDimColor: true, paddingX: 'sm' as const } : {})}
               >
                 {Svg && <Svg source={FILE_SVG} alt="Changed files" width={13} height={13} />}
                 <Text bold dimColor={lines <= LARGE} color={lines > LARGE ? 'warning' : undefined}>
