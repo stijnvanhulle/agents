@@ -93,6 +93,12 @@ describe('git', () => {
     expect(gitCalls('ls; echo git')).toEqual([])
   })
 
+  test('leaves redirects out of a git call', () => {
+    expect(gitCalls('git push -u origin HEAD 2>&1 | tail -5')).toEqual([{ sub: 'push', args: ['-u', 'origin', 'HEAD'] }])
+    expect(gitCalls('git push origin feature/x > out.log 2>/dev/null')).toEqual([{ sub: 'push', args: ['origin', 'feature/x'] }])
+    expect(gitCalls('2>&1 git push')).toEqual([{ sub: 'push', args: [] }])
+  })
+
   test('names the branches a push writes', () => {
     expect(pushTargets({ args: ['-u', 'origin', 'HEAD:refs/heads/feature/x'], current: 'feature/x' })).toEqual(['feature/x'])
     expect(pushTargets({ args: [], current: 'main' })).toEqual(['main'])
@@ -119,6 +125,15 @@ describe('push guard', () => {
     expect((await bash($, 'git push -u origin HEAD')).deny).toContain('push held')
     await ask($)
     expect((await bash($, 'git push -u origin HEAD')).deny).toBeUndefined()
+  })
+
+  test('opens the push for a branch named without backticks, with output redirected', async ($, on) => {
+    world(on, FEATURE)
+    answer(on, 'Push feature/x and open a PR (Recommended)')
+    await ask($)
+
+    expect((await bash($, 'git push -u origin HEAD:refs/heads/feature/x 2>&1 | tail -5')).deny).toBeUndefined()
+    expect((await bash($, 'git push origin feature/x:main > out.log')).deny).toContain('blocked, even with a yes')
   })
 
   test('never pushes to main, even after a yes', async ($, on) => {
