@@ -352,15 +352,18 @@ export const register: Register = on => {
           </Box>
         )}
         <Box flexGrow={1} />
-        {git && <Button key="gate" plain label="Gate" onPress={() => $.command.run({ command: 'agents:gate', args: '' })} />}
-        {feature && request === null && (
-          <Button key="open-pr" plain label="Open PR" onPress={() => $.command.run({ command: 'agents:create-pr', args: '' })} />
-        )}
-        <Button key="issue" plain label="Issue" onPress={() => $.prompt.fill({ text: '/agents:create-issue ', mode: 'replace' })} />
-        {draft && <Button key="draft" plain label="Draft" onPress={() => $.ui.open({ id: PANE, title: 'Draft' })} />}
-        {feature && !canPush && (feature.unpushed > 0 || !feature.hasUpstream) && (
-          <Button key="push" plain label="Push" onPress={() => $.prompt.submit({ text: `Push \`${feature.branch}\`.`, asUser: true })} />
-        )}
+        {/* One tight group at the right edge: the desktop draws native buttons with their own padding. */}
+        <Box flexDirection="row" alignItems="center" gap="xs">
+          {git && <Button key="gate" plain label="Gate" onPress={() => $.command.run({ command: 'agents:gate', args: '' })} />}
+          {feature && request === null && (
+            <Button key="open-pr" plain label="Open PR" onPress={() => $.command.run({ command: 'agents:create-pr', args: '' })} />
+          )}
+          <Button key="issue" plain label="Issue" onPress={() => $.prompt.fill({ text: '/agents:create-issue ', mode: 'replace' })} />
+          {draft && <Button key="draft" plain label="Draft" onPress={() => $.ui.open({ id: PANE, title: 'Draft' })} />}
+          {feature && !canPush && (feature.unpushed > 0 || !feature.hasUpstream) && (
+            <Button key="push" plain label="Push" onPress={() => $.prompt.submit({ text: `Push \`${feature.branch}\`.`, asUser: true })} />
+          )}
+        </Box>
       </Box>
     )
 
