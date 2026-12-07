@@ -6,9 +6,10 @@ alwaysApply: false
 
 # Testing
 
-Vitest, colocated as `*.test.ts` or `*.test.tsx` next to the source. Rename any `.spec.*` file
-you find. Each line below is a rule. Before you write or review one of these
-constructs, open its file in the `conventions` skill for the Avoid and Prefer pairs.
+Vitest, colocated as `*.test.ts` or `*.test.tsx` next to the source. A repo on another runner,
+such as `node:test`, keeps it, and the other rules apply. Rename any `.spec.*` file you find.
+Each line below is a rule. Before you write or review one of these constructs, open its file in
+the `conventions` skill for the Avoid and Prefer pairs.
 
 ## Writing
 

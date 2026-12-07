@@ -74,7 +74,7 @@ background, not sections. Run `humanizer` over the prose.
 
 ### 6. Gate, then push
 
-Before asking to push, confirm that:
+Before asking to push, confirm that these hold, or that only the bump question is open:
 
 - the branch name has the shape, or the branch was assigned or already pushed
 - the full check scripts ran and passed
@@ -98,7 +98,7 @@ When the push is rejected because the remote branch moved, run
 `git pull --rebase origin <branch>`, rerun the checks, and push again.
 
 Then open the request with the host skill, `github` or `gitlab`, ready for review and with
-existing labels only. One PR does one thing.
+existing labels only. One PR does one thing. On another host, stop after the push and say so.
 
 ### 7. CI and review
 

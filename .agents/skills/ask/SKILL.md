@@ -53,13 +53,13 @@ table.
 
 1. A `---` rule, then a `###` heading: the number of the decision and its short name. No mark
    in front.
-2. Four bullets with a bold key, one sentence each:
-   - `Severity`: blocking, should fix, or nit.
+2. Bullets with a bold key, one sentence each:
+   - `Severity`: blocking, should fix, or nit, for a finding only.
    - `Where`: `path:line`, the PR, or the setting.
    - `Problem`: what happens now.
    - `Why`: what it costs when it stays. A rule name alone is not a reason.
-3. For a code change, a `diff` of your pick, at most 6 lines: each `-` line with its `+` line
-   under it, whole lines, no unchanged lines.
+3. For a code change, a `diff` of your pick, at most 6 whole lines, each `-` line paired with its
+   `+` line and a line only added or removed on its own. Otherwise show the 6 that matter.
 4. `**Options**`, then a numbered list in picker order, your pick first and in bold, each with
    its cost.
 
@@ -74,8 +74,8 @@ Prefer: header `types.ts`
 
 - The question stands alone, in everyday words, at most 20 words: the problem, then the ask.
   No finding ids, line numbers, or pointers into the chat (`Fix 3?`). One problem per question.
-- The file name goes in the picker's short header (`header` in `AskUserQuestion`), not in the
-  question.
+- The file name goes in the picker's short header (`header` in `AskUserQuestion`, 12 characters),
+  not in the question. Use a topic such as `Bump` when it does not fit or there is no file.
 - Offer 2 to 4 real options, your pick first and marked `(Recommended)` with the reason. An
   option names the change (`Reword the JSDoc`, not `Fix`). Offer both when two fixes are
   reasonable.

@@ -22,8 +22,8 @@ since private packages can be versioned too.
 | `minor` | New behavior that existing code survives | A new `unionType` option |
 | `major` | A rename, a removal, or a changed default | `enumType` now defaults to `asConst` |
 
-Use the bump the command passed when it is `patch`, `minor`, or `major`. When none was passed, or
-the table does not settle it, follow the `ask` skill with `patch`, `minor`, and `major`. Recommend
+Use the bump the command passed when it is `patch`, `minor`, or `major`. Otherwise follow the
+`ask` skill with `patch`, `minor`, and `major`, even when the table settles it. Recommend
 the bump the repo's recent changesets or `CHANGELOG.md` give the same kind of change, and name
 the entries you matched. When that history differs from the table, as in a repo that ships new
 options as patches, recommend the history's bump and offer the table's as the alternative. Write no file until the

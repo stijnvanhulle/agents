@@ -18,9 +18,10 @@ or every file under the path they name. Never widen the scope on your own. For a
 use `tech-debt`.
 
 Pick the host skill, `github` or `gitlab`, from the input or the remote, and use its commands for
-every read and write in this mode. When the scope is a request, or the branch has one, read its
-title, body, linked issue, commits, open review threads, and CI status, and check the claims in
-the description and commits against the diff.
+every read and write in this mode. On another host, skip the request reads and review the diff.
+When the scope is a request, or the branch has one, read its title, body, linked issue, commits,
+open review threads, and CI status, and check the claims in the description and commits against
+the diff.
 
 For a request on a clean working tree, check out its branch so the review can run the checks.
 For a request on a dirty tree, fetch its branch and read files with
@@ -76,9 +77,9 @@ Run `humanizer` over anything you post, since you wrote it in this task.
 
 One line naming the scope and its diff, such as "uncommitted changes" or
 "`feature/x` against `main`". Then the `ask` detail blocks, one per finding, grouped by severity
-(blocking, should-fix, nit) within pass order. Start the problem line with the severity and the
-pass. Then one row per Open PR step that fails, with the reason, and one line naming the steps
-that pass. A miss that cannot change after the push is a fail marked "left as is". End with one
+(blocking, should-fix, nit) within pass order. Start the problem line with the pass. Then one
+row per Open PR step that fails, with the reason, and one line naming the steps that pass. A miss
+that cannot change after the push is a fail marked "left as is". End with one
 bullet naming what you checked and found fine, including CI and mergeability, and the verdict:
 ready, or what blocks it. After acting: the review or comment URL, or "not posted", and one
 bullet per fix left in the working tree.
