@@ -44,7 +44,7 @@ switch of their own.
 | Diff scope chip | Details row: files and lines `gate` would review. Amber over 400 changed lines |
 | PR and CI chip | Details row: `#12` or `!12` as a link, with the checks or the pipeline |
 | Push button | Details row: commits waiting for the remote, such as `2 to push`, beside a lock icon. A tap is your yes to push that branch in this turn, and the lock opens green. The terminal writes `locked` and `open` |
-| Buttons | `Gate`, `Open PR` until the branch has a request, and `Draft` once a draft exists |
+| Buttons | `Deslop`, `Humanizer`, `Gate`, `Open PR` until the branch has a request, and `Draft` once a draft exists |
 
 Hover the branch, the diff pill, or a button for a hint: why the dot has its color, what the diff
 counts, and what the button does. The mobile app has no hover, so it shows no hints.

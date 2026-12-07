@@ -42,6 +42,8 @@ const CI_COLOR = { passed: 'success', failed: 'error', running: 'warning', none:
 // What each band button does, shown while the pointer is over it.
 const HINTS = {
   decisions: 'Questions you skipped. Tap to answer or drop them',
+  deslop: 'Find over-engineering and AI tells in the changes',
+  humanizer: 'Find AI writing tells in the changed text',
   gate: 'Review the uncommitted changes or the branch',
   'open-pr': 'Get the branch ready and open its pull request',
   draft: 'Show the issue draft',
@@ -716,9 +718,23 @@ export const register: Register = on => {
           <Box flexGrow={1} />
           {/* One tight group at the right edge: the desktop draws native buttons with their own padding. Hints show at its left, so no button moves. */}
           <Box flexDirection="row" alignItems="center" gap="xs">
+            {git && hint({ scope: 'deslop', text: HINTS.deslop })}
+            {git && hint({ scope: 'humanizer', text: HINTS.humanizer })}
             {git && hint({ scope: 'gate', text: HINTS.gate })}
             {feature && request === null && hint({ scope: 'open-pr', text: HINTS['open-pr'] })}
             {draft && hint({ scope: 'draft', text: HINTS.draft })}
+            {git && (
+              <Button key="deslop" plain hover={{ scope: 'deslop' }} label="Deslop" onPress={() => $.command.run({ command: 'agents:deslop', args: where })} />
+            )}
+            {git && (
+              <Button
+                key="humanizer"
+                plain
+                hover={{ scope: 'humanizer' }}
+                label="Humanizer"
+                onPress={() => $.command.run({ command: 'agents:humanizer', args: where })}
+              />
+            )}
             {git && (
               <Button key="gate" plain hover={{ scope: 'gate' }} label="Gate" onPress={() => $.command.run({ command: 'agents:gate', args: where })} />
             )}
