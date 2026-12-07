@@ -204,17 +204,19 @@ describe('band', () => {
     const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
     expect((await ui.find({ type: 'Text', text: '●' }))?.props.color).toBe('warning')
     expect(await ui.find({ type: 'Text', text: 'feature/x' })).toBeDefined()
+    expect(await ui.find({ key: 'gate' })).toBeDefined()
+    expect(await ui.find({ key: 'open-pr' })).toBeUndefined()
+
+    // Collapsed by default: the details row is hidden.
+    expect(await ui.find({ type: 'Text', text: '2 ahead' })).toBeUndefined()
+    expect(await ui.find({ type: 'Text', text: '2 files' })).toBeUndefined()
+    expect(await ui.find({ type: 'Link' })).toBeUndefined()
+
+    await ui.press({ key: 'branch' })
     expect(await ui.find({ type: 'Text', text: '2 ahead' })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: '2 files' })).toBeDefined()
     expect((await ui.find({ type: 'Text', text: '+10' }))?.props.color).toBe('success')
     expect((await ui.find({ type: 'Text', text: '−2' }))?.props.color).toBe('error')
-    expect(await ui.find({ key: 'gate' })).toBeDefined()
-    expect(await ui.find({ key: 'open-pr' })).toBeUndefined()
-
-    // Collapsed by default: the PR row is hidden.
-    expect(await ui.find({ type: 'Link' })).toBeUndefined()
-
-    await ui.press({ key: 'branch' })
     expect((await ui.find({ type: 'Link' }))?.props.href).toBe(PR.url)
     expect((await ui.find({ type: 'Text', text: /checks/ }))?.text).toBe('1/2 checks')
     expect((await ui.find({ key: 'push' }))?.props.label).toBe('2 to push locked')
