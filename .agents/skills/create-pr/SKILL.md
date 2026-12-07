@@ -13,6 +13,11 @@ Input: a note for the PR body, or nothing. `in <folder>` works in that folder's 
 
 ## 1. Branch
 
+Reuse before you open. List your open requests with `gh pr list --author @me --state open` (on
+GitLab, `glab mr list --author @me`). When one covers the same feature, files, or fix, check out
+its branch, add commits, push, and update its title and body. Open a new request only for unrelated
+work. A merged request takes no commits: branch from an up-to-date `main`.
+
 Never commit to `main`. If `git branch --show-current` is `main`, branch from an up-to-date
 `main` with the `branch` skill's `<category>/<ISSUE-REF>_<slug>` shape, leaving out the reference
 when there is none.
