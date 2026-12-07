@@ -35,7 +35,7 @@ Restart the client or begin a new session after installation.
 
 ## Included
 
-- Skills for GitHub and GitLab access, issue handling, branches, changesets, changelogs, pull request and merge request review and shipping,
+- Skills for GitHub and GitLab access, issue handling, branches, changesets, changelogs, pull request and merge request review and opening,
   daily notes, documentation, JSDoc, prose cleanup, code cleanup, tech debt audits, and separate sessions
   for independent tasks.
 - Shared TypeScript, testing, security, markdown, and language conventions.

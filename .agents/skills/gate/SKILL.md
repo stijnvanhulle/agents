@@ -1,14 +1,14 @@
 ---
 name: gate
-description: Reviews a change or ships a GitHub pull request or GitLab merge request. Review mode takes the smallest diff that fits (a request, the uncommitted changes, or the branch against main, and whole files only when asked for a full review), runs the conventions, deslop, jsdoc, humanizer, and documentation passes, then asks what to do with each finding and with the request (comment, request changes, approve, fix, or close). Ship mode takes your own branch to merge-ready, including branch name, checks, changeset, commits, title, body, push, and CI. Use when asked to review a PR or MR or whether one is ready to merge, and load it before the first commit whenever work will end in a commit, push, or PR, including a session told to push to a branch.
+description: Reviews a change, or gets your own branch ready and opens its GitHub pull request or GitLab merge request. Review mode takes the smallest diff that fits (a request, the uncommitted changes, or the branch against main, and whole files only when asked for a full review), runs the conventions, deslop, jsdoc, humanizer, and documentation passes, then asks what to do with each finding and with the request (comment, request changes, approve, fix, or close). Open PR mode takes your own branch to merge-ready, including branch name, checks, changeset, commits, title, body, push, and CI. Use when asked to review a PR or MR or whether one is ready to merge, and load it before the first commit whenever work will end in a commit, push, or PR, including a session told to push to a branch.
 ---
 
 # Gate
 
 Two modes for a pull request or merge request. Review judges a request someone opened, or one you
-want checked before merging, and acts only on what the user picks. Ship takes your own branch to
-merge-ready, in order. Load this skill before the first commit, since the branch name and the
-commit split are hard to change after a push.
+want checked before merging, and acts only on what the user picks. Open PR takes your own branch
+to merge-ready and opens the request, in order. Load this skill before the first commit, since
+the branch name and the commit split are hard to change after a push.
 
 ## Review
 
@@ -53,8 +53,8 @@ yourself, substance before style before prose, reading each skill for its criter
 3. `jsdoc`: every touched export.
 4. `humanizer`: changed comments and markdown, plus the title and body.
 5. `documentation`: a changed docs page or blog post.
-6. Ship steps 1 to 7 as checks, so the branch name, changeset, commit split, body, and CI get a
-   pass or fail. Skip this pass when the scope is uncommitted changes.
+6. Open PR steps 1 to 7 as checks, so the branch name, changeset, commit split, body, and CI
+   get a pass or fail. Skip this pass when the scope is uncommitted changes.
 
 Skip a pass with nothing in its category rather than forcing a finding. Until step 4, nothing is
 edited, posted, or pushed.
@@ -81,12 +81,12 @@ A skipped question stops that part: never post, approve, or close on a guess.
 | --- | --- |
 | Comment, Request changes, Approve | One review with the body and each confirmed finding as an inline comment. On GitLab the note carries a request for changes |
 | Close | Post the reason, then close |
-| A fix | Follow `deslop` step 4 on the checked-out branch: surgical edits, format, lint, tests, re-audit. A merge conflict gets its own merge commit before the fixes. The fixes stay in the working tree, and a commit or push is a separate `ask` as Ship step 6 says |
+| A fix | Follow `deslop` step 4 on the checked-out branch: surgical edits, format, lint, tests, re-audit. A merge conflict gets its own merge commit before the fixes. The fixes stay in the working tree, and a commit or push is a separate `ask` as Open PR step 6 says |
 
 A posted finding carries its `path:line`, the problem, and the fix, in one or two sentences.
 Run `humanizer` over anything you post, since you wrote it in this task.
 
-## Ship
+## Open PR
 
 ### 1. Branch
 
@@ -184,11 +184,12 @@ requested change.
 
 For a review: one line naming the scope and its diff, such as "uncommitted changes" or
 "`feature/x` against `main`". Then the `ask` detail blocks, one per finding, grouped by severity
-(blocking, should-fix, nit) within pass order. Start the problem line with the severity and the pass, and
-put your recommended option first and in bold.
-Then one row per Ship step with pass or fail and the reason. A miss that cannot change after the
+(blocking, should-fix, nit) within pass order. Start the problem line with the severity and the
+pass, and put your recommended option first and in bold.
+Then one row per Open PR step with pass or fail and the reason. A miss that cannot change after the
 push is a fail marked "left as is". End with one bullet naming what you checked and found fine,
 including CI and mergeability, and the verdict: ready, or what blocks it. After acting: the
 review or comment URL, or "not posted", and one bullet per fix left in the working tree.
 
-After shipping: the PR URL, then one bullet per gate item that was skipped, or "nothing skipped".
+After opening the request: its URL, then one bullet per gate item that was skipped, or
+"nothing skipped".
