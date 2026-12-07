@@ -751,7 +751,7 @@ export const register: Register = on => {
           </Box>
         </Box>
         {isOpen && (
-          <Box flexDirection="row" alignItems="center" gap={2} paddingLeft={4}>
+          <Box flexDirection="row" alignItems="center" gap={2} paddingLeft={3}>
             {git && git.ahead > 0 && <Text dimColor>{git.ahead} ahead</Text>}
             {/* A filled pill, since a border adds a full line above and below. The terminal has no icon room, so it names the files. */}
             {git && git.scope.files > 0 && (
