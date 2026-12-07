@@ -25,6 +25,9 @@ number acts on the current branch's pull request.
 | Create or triage | `gh issue create --title "<title>" --body-file <body>.md --label <label>` to create, `gh issue edit 12 --add-label <label>` to triage, each with `--type <type>` when the repo has issue types | `issue_write` with `method: "create"` or `"update"`, which also sets `type` and `issue_fields` |
 | Comment | `gh issue comment 12 --body-file <file>` | `add_issue_comment` |
 
+A create, a triage edit, or a comment goes through the `issue` skill, which cleans the text with
+`humanizer` and asks before the write.
+
 ```json
 {
   "method": "create", "owner": "<owner>", "repo": "<repo>",
