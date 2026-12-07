@@ -1,5 +1,22 @@
 # @stijnvanhulle/cursor-plugin
 
+## 2.17.0
+
+### Minor Changes
+
+- [#83](https://github.com/stijnvanhulle/agents/pull/83) [`0c6ef49`](https://github.com/stijnvanhulle/agents/commit/0c6ef49a6217eae504bd687765c03e3c3a38c020) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - A new `git` skill picks the diff a skill audits, and `gate`, `deslop`, `humanizer`, `documentation`, `jsdoc`, and `conventions` use it.
+  
+  - With no file named, they check the uncommitted changes, or the branch against the default branch on a clean tree.
+  - `deslop` no longer audits the whole branch plus the uncommitted changes.
+
+### Patch Changes
+
+- [#81](https://github.com/stijnvanhulle/agents/pull/81) [`c253a6c`](https://github.com/stijnvanhulle/agents/commit/c253a6c67dba89d34e9392b7b0b2b8e35dd9bd3c) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - Every Claude Code session loads about 125 fewer tokens, and `ask` groups up to 10 questions per picker call.
+  
+  - Moves the `github` skill's MCP tools to `references/mcp.md`, so a `gh` run loads 268 fewer tokens.
+  - Trims repeated text from `gate`, `deslop`, `issue`, `gitlab`, the `gate` subagent, and three rules.
+  - Puts picker previews in a fenced `diff`, so `-` and `+` lines no longer render as bullets.
+
 ## 2.16.2
 
 ### Patch Changes
