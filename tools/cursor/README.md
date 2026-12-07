@@ -14,7 +14,7 @@ in the editor.
 ## Included
 
 - Slash entries for the skills, such as `/branch`, `/changeset`, `/issue`,
-  `/brain-note [owner/repo] [idea]`, and `/gate open`
+  `/brain-note [owner/repo] [idea]`, and `/create-pr`
 - Shared skills and file-scoped convention rules
 - `gate` subagent
 - `house` reply style, an always-on rule (the same text as the Claude output style)

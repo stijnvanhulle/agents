@@ -50,8 +50,8 @@ is third person: what it does, then when to use it, and when not to. Parts, in o
 4. `## Output`, what the skill ends with.
 
 Supporting files sit in `references/`, one level deep and linked from `SKILL.md`. A reference
-over 100 lines starts with a `Contents:` line. `house` (a style) and `gate` (two modes) are the
-listed exceptions. `pnpm agent-files` checks all of this.
+over 100 lines starts with a `Contents:` line. `house`, a reply style, is the only exception.
+`pnpm agent-files` checks all of this.
 
 ## Rules
 

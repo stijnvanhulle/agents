@@ -18,7 +18,7 @@ only for the current checkout.
 ## Included
 
 - Slash entries for the skills, such as `/agents:branch`, `/agents:changeset`, `/agents:issue`,
-  `/agents:brain-note [owner/repo] [idea]`, and `/agents:gate open`
+  `/agents:brain-note [owner/repo] [idea]`, and `/agents:create-pr`
 - Shared skills and convention rules. A session-start hook loads the always-on rules, and the
   `conventions` skill loads the file-scoped ones
 - `gate` subagent

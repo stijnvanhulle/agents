@@ -27,11 +27,9 @@ const houseCopies = ['tools/claude/output-styles/house.md', 'tools/cursor/rules/
 const skillKeys = new Set(['name', 'description', 'argument-hint', 'user-invocable', 'allowed-tools'])
 
 /**
- * `house` is a reply style and has no task, so it has no input, steps, or output. `gate` has two
- * modes, so its steps are not one numbered list.
+ * `house` is a reply style and has no task, so it has no input, steps, or output.
  */
 const styleSkills = new Set(['house'])
-const unnumberedSkills = new Set(['gate'])
 
 const skillLineLimit = 500
 const referenceLineLimit = 100
@@ -185,7 +183,7 @@ const checkSkills = () => {
       fail('needs ## Output as its last section')
     }
 
-    if (!unnumberedSkills.has(name) && !steps.every((step, index) => step.startsWith(`${index + 1}. `))) {
+    if (!steps.every((step, index) => step.startsWith(`${index + 1}. `))) {
       fail('needs its steps numbered in order as ## 1. Step')
     }
   }
