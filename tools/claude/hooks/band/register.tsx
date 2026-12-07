@@ -335,7 +335,6 @@ export const register: Register = on => {
             <Text color={git.isDefault ? 'error' : git.isDirty ? 'warning' : 'success'}>●</Text>
             <Text bold>{git.branch}</Text>
             {git.ahead > 0 && <Text dimColor>{git.ahead} ahead</Text>}
-            {feature && !feature.hasUpstream && <Text dimColor>not pushed</Text>}
           </Box>
         )}
         {git && git.scope.files > 0 && (
@@ -354,9 +353,12 @@ export const register: Register = on => {
             {request.state !== 'open' && <Text dimColor>· {request.state}</Text>}
           </Box>
         )}
-        {feature && (
-          <Box flexDirection="row" gap={1}>
-            <Text dimColor>push</Text>
+        {/* One push chip: what waits on the remote, and whether a push may go this turn. */}
+        {feature && (feature.unpushed > 0 || canPush) && (
+          <Box flexDirection="row" flexShrink={0} gap={1}>
+            <Text dimColor>
+              {feature.unpushed === 0 ? 'push' : feature.hasUpstream ? `${feature.unpushed} to push` : 'not pushed'}
+            </Text>
             <Text bold color={canPush ? 'success' : undefined}>
               {canPush ? 'open' : 'locked'}
             </Text>
@@ -370,7 +372,7 @@ export const register: Register = on => {
             <Button key="open-pr" plain label="Open PR" onPress={() => $.command.run({ command: 'agents:create-pr', args: '' })} />
           )}
           {draft && <Button key="draft" plain label="Draft" onPress={() => $.ui.open({ id: PANE, title: 'Draft' })} />}
-          {feature && !canPush && (feature.unpushed > 0 || !feature.hasUpstream) && (
+          {feature && !canPush && feature.unpushed > 0 && (
             <Button key="push" plain label="Push" onPress={() => $.prompt.submit({ text: `Push \`${feature.branch}\`.`, asUser: true })} />
           )}
         </Box>
