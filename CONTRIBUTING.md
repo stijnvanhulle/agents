@@ -14,8 +14,6 @@ Node.js 22 and pnpm 12 or newer are required.
 ## Sources
 
 - Add or change shared skills under `.agents/skills/`.
-- Keep Claude commands under `tools/claude/commands/`.
-- Mirror command behavior in `tools/cursor/commands/`.
 - Keep Cursor rule copies under `tools/cursor/rules/` aligned with
   `.agents/skills/conventions/rules/`.
 - Do not edit plugin manifest versions manually.

@@ -1,7 +1,7 @@
 # Claude Code plugin
 
-The `agents` plugin provides shared skills, rules, commands, the `gate` subagent, and
-the `house` output style.
+The `agents` plugin provides shared skills, rules, the `gate` subagent, and the
+`house` output style.
 
 ## Install
 
@@ -17,11 +17,8 @@ only for the current checkout.
 
 ## Included
 
-- `/create-brain-note [owner/repo] [idea]` saves a recap or idea to a chosen GitHub repository.
-- `/create-branch`
-- `/create-changeset`
-- `/create-issue`
-- `/create-pr`
+- Slash entries for the skills, such as `/agents:branch`, `/agents:changeset`, `/agents:issue`,
+  `/agents:brain-note [owner/repo] [idea]`, and `/agents:gate open`
 - Shared skills and convention rules. A session-start hook loads the always-on rules, and the
   `conventions` skill loads the file-scoped ones
 - `gate` subagent

@@ -5,12 +5,12 @@ This repository distributes shared AI development workflows for Claude Code, Cur
 ## Architecture
 
 - `.agents/skills/` is the canonical source for skills and convention rules.
-- `tools/claude/` packages Claude commands, a subagent, output styles, a session-start hook for the
+- `tools/claude/` packages a subagent, output styles, a session-start hook for the
   always-on convention rules, and shared skills.
-- `tools/cursor/` packages Cursor commands, rules, a subagent, and shared skills.
+- `tools/cursor/` packages Cursor rules, a subagent, and shared skills.
 - `tools/codex/` packages shared skills for Codex.
 - Root marketplace manifests expose the provider packages.
-- `scripts/agentFiles.ts` checks command and rule parity, that the three copies of the `house`
+- `scripts/agentFiles.ts` checks the Cursor rule mirrors, that the three copies of the `house`
   style (Claude output style, Cursor rule, Codex skill) share one body, and each skill's shape.
 - `scripts/syncPluginVersion.mjs` copies Changesets versions into plugin manifests.
 - `scripts/tagRelease.mjs` creates one `agents@X.Y.Z` git tag from those versions.
@@ -32,7 +32,7 @@ pnpm release
 
 ## Changes
 
-Run `pnpm agent-files` after changing skills, commands, or convention rules. Add a changeset for any
+Run `pnpm agent-files` after changing skills or convention rules. Add a changeset for any
 user-visible plugin change. The three plugin packages are a fixed group and receive the same
 version.
 

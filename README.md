@@ -1,6 +1,6 @@
 # Agents
 
-Shared skills, rules, commands, subagents, and output styles for Claude Code, Cursor, and Codex.
+Shared skills, rules, subagents, and output styles for Claude Code, Cursor, and Codex.
 
 The three integrations use `.agents/skills/` as their canonical skill source. Provider-specific
 adapters live under `tools/`.
@@ -39,8 +39,8 @@ Restart the client or begin a new session after installation.
   daily notes, documentation, JSDoc, prose cleanup, code cleanup, tech debt audits, and separate sessions
   for independent tasks.
 - Shared TypeScript, testing, security, markdown, and language conventions.
-- `/create-brain-note`, `/create-branch`, `/create-changeset`, `/create-issue`, and `/create-pr`
-  commands for Claude Code and Cursor. Codex uses the shared skills.
+- Slash entries for the skills in Claude Code and Cursor, such as `/branch`, `/changeset`, `/issue`,
+  `/brain-note`, and `/gate open`.
 - A `gate` subagent for Claude Code and Cursor.
 - A `house` reply style: an output style in Claude Code, an always-on rule in Cursor, and a skill
   in Codex.
@@ -59,7 +59,8 @@ pnpm agent-files
 pnpm changeset
 ```
 
-`pnpm agent-files` checks that Cursor commands and rules match their canonical sources.
+`pnpm agent-files` checks that the Cursor rules and the `house` style match their canonical
+sources, and that every skill has the shared shape.
 
 ## Releases
 
