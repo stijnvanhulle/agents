@@ -43,13 +43,14 @@ const QUIET: Record<string, string> = {
   'git rev-list --count origin/main..HEAD': '0\n',
 }
 
-function world(on: On, answers: Record<string, string>) {
+// `byDir` answers for git in another folder, such as a second worktree.
+function world(on: On, answers: Record<string, string>, byDir: Record<string, Record<string, string>> = {}) {
   const clock = mock.clock(on)
   on('session.cwd', () => ({ value: '/repo' }))
   on('env.get', () => ({ value: '/home/u' }))
   on('ui.toast', () => ({ value: undefined }))
-  on('process.run', ($, e: { argv: readonly string[] }) => {
-    const stdout = answers[e.argv.join(' ')]
+  on('process.run', ($, e: { argv: readonly string[]; init?: { cwd?: string } }) => {
+    const stdout = (byDir[e.init?.cwd ?? ''] ?? answers)[e.argv.join(' ')]
 
     return { value: stdout === undefined ? { exitCode: 1, stdout: '', stderr: '' } : { exitCode: 0, stdout, stderr: '' } } as never
   })
@@ -298,6 +299,56 @@ describe('band', () => {
     expect(await ui.find({ key: 'decisions' })).toBeUndefined()
     await pane.unmount()
     await ui.unmount()
+  })
+
+  test('follows the worktree the agent commits in, and runs Open PR there', async ($, on) => {
+    // In /work, git answers for feature/y with one commit to push and no pull request.
+    const work: Record<string, string> = {
+      ...QUIET,
+      'git status --porcelain=v2 --branch': '# branch.oid def\n# branch.head feature/y\n# branch.ab +0 -0\n',
+      'git rev-list --count origin/main..HEAD': '1\n',
+      'git branch --show-current': 'feature/y\n',
+    }
+    const clock = world(on, QUIET, { '/work': work })
+    const runs: Array<{ command: string; args: string }> = []
+    on('command.run', ($, e: { command: string; args: string }) => {
+      runs.push({ command: e.command, args: e.args })
+
+      return { value: undefined } as never
+    })
+    on('tool.register', () => ({ value: { tool: 'mcp__agents__show_draft', dispose: async () => undefined } }) as never)
+    on('session.start', ($, e) => ({ cwd: e.cwd }))
+    await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true } as never)
+    await clock.settle()
+
+    const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+    expect(await ui.find({ type: 'Text', text: 'feature/x' })).toBeDefined()
+
+    await bash($, 'git -C /work status')
+    expect(await ui.find({ type: 'Text', text: 'feature/x' })).toBeDefined()
+
+    await bash($, 'cd /work && git commit -m "x"')
+    expect(await ui.find({ type: 'Text', text: 'feature/y' })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: 'work' })).toBeDefined()
+
+    await ui.press({ key: 'open-pr' })
+    expect(runs).toEqual([{ command: 'agents:create-pr', args: 'in /work' }])
+
+    await bash($, 'git commit -m "y"')
+    expect(await ui.find({ type: 'Text', text: 'feature/x' })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: 'work' })).toBeUndefined()
+    await ui.unmount()
+  })
+
+  test('follows a new worktree, and names its branch in a push yes', async ($, on) => {
+    world(on, FEATURE, { '/home/u/wt': { ...FEATURE, 'git branch --show-current': 'feature/wt\n' } })
+    answer(on, 'Push and open the PR (Recommended)')
+
+    await bash($, 'git worktree add --no-track -b feature/wt ~/wt origin/main')
+    await ask($)
+
+    expect((await bash($, 'git -C ~/wt push -u origin HEAD')).deny).toBeUndefined()
+    expect((await bash($, 'git push -u origin HEAD')).deny).toContain('push held')
   })
 
   test('fills the Draft pane from the show_draft tool', async ($, on) => {
