@@ -2,7 +2,7 @@ import type { On } from 'claude-code'
 import { describe, expect, mock, test } from 'claude-code/testing'
 import type { Engine } from 'claude-code/testing'
 
-import { gitCalls, parseGithubPr, parseGitlabMr, parseShortstat, parseStatus, pushTargets, trackerWrite } from '../hooks/band/git'
+import { gitCalls, parseGithubPr, parseGitlabMr, parseShortstat, parseStatus, pushTargets, trackerWrites } from '../hooks/band/git'
 
 const BAND = {
   plugin: 'agents',
@@ -70,8 +70,7 @@ describe('git', () => {
   test('reads the branch, ahead count, and changed files', () => {
     expect(parseStatus(FEATURE['git status --porcelain=v2 --branch'] ?? '')).toEqual({
       branch: 'feature/x',
-      hasUpstream: true,
-      ahead: 2,
+      upstreamAhead: 2,
       changed: 1,
       untracked: 1,
     })
@@ -95,20 +94,20 @@ describe('git', () => {
   })
 
   test('names the branches a push writes', () => {
-    expect(pushTargets(['-u', 'origin', 'HEAD:refs/heads/feature/x'], 'feature/x')).toEqual(['feature/x'])
-    expect(pushTargets([], 'main')).toEqual(['main'])
-    expect(pushTargets(['origin', 'feature/x:main'], 'feature/x')).toEqual(['main'])
-    expect(pushTargets(['--all'], 'feature/x')).toEqual(['*'])
+    expect(pushTargets({ args: ['-u', 'origin', 'HEAD:refs/heads/feature/x'], current: 'feature/x' })).toEqual(['feature/x'])
+    expect(pushTargets({ args: [], current: 'main' })).toEqual(['main'])
+    expect(pushTargets({ args: ['origin', 'feature/x:main'], current: 'feature/x' })).toEqual(['main'])
+    expect(pushTargets({ args: ['--all'], current: 'feature/x' })).toEqual(['*'])
   })
 
   test('tells an issue create from an issue change', () => {
-    expect(trackerWrite('gh issue create --title "x"')).toBe('create')
-    expect(trackerWrite('glab issue note 12 -m "x"')).toBe('write')
-    expect(trackerWrite('gh pr view 12')).toBeUndefined()
-    expect(trackerWrite('acli jira workitem create --summary "x"')).toBe('create')
-    expect(trackerWrite('jira issue comment add WC-1 "x"')).toBe('write')
-    expect(trackerWrite("curl -X POST https://x.atlassian.net/rest/api/3/issue -d '{}'")).toBe('create')
-    expect(trackerWrite('curl https://x.atlassian.net/rest/api/3/issue/WC-1')).toBeUndefined()
+    expect(trackerWrites('gh issue create --title "x"').writes).toEqual(['create'])
+    expect(trackerWrites('glab issue note 12 -m "x"').writes).toEqual(['write'])
+    expect(trackerWrites('gh pr view 12').writes).toEqual([])
+    expect(trackerWrites('acli jira workitem create --summary "x"').writes).toEqual(['create'])
+    expect(trackerWrites('jira issue comment add WC-1 "x"').writes).toEqual(['write'])
+    expect(trackerWrites("curl -X POST https://x.atlassian.net/rest/api/3/issue -d '{}'").writes).toEqual(['create'])
+    expect(trackerWrites('curl https://x.atlassian.net/rest/api/3/issue/WC-1').writes).toEqual([])
   })
 })
 
@@ -131,7 +130,7 @@ describe('push guard', () => {
     expect((await bash($, 'git push --all')).deny).toContain('blocked, even with a yes')
   })
 
-  test('a typed "push it" opens the push, a typed "don\'t push" does not', async ($, on) => {
+  test('opens the push on a typed "push it", not on "don\'t push"', async ($, on) => {
     world(on, FEATURE)
     on('prompt.submit', () => ({ text: '' }) as never)
 
@@ -155,14 +154,14 @@ describe('main guard', () => {
 })
 
 describe('tracker guard', () => {
-  test('allows one issue create per yes', async ($, on) => {
+  test('allows one issue create per yes, and no edit without Post it', async ($, on) => {
     world(on, FEATURE)
     answer(on, 'Create it (Recommended)')
 
     expect((await bash($, 'gh issue create --title "x"')).deny).toContain('issue create held')
     await ask($)
     expect((await bash($, 'gh issue create --title "x"')).deny).toBeUndefined()
-    expect((await bash($, 'gh issue edit 3 --add-label bug')).deny).toBeUndefined()
+    expect((await bash($, 'gh issue edit 3 --add-label bug')).deny).toContain('issue change held')
     expect((await bash($, 'gh issue create --title "y"')).deny).toContain('issue create held')
   })
 
@@ -176,7 +175,7 @@ describe('tracker guard', () => {
     expect(page.deny).toBeUndefined()
   })
 
-  test('a picker answer that only starts with Create is no yes', async ($, on) => {
+  test('treats a picker answer that only starts with Create as no yes', async ($, on) => {
     world(on, FEATURE)
     answer(on, 'Create the branch')
     await ask($)
@@ -226,7 +225,7 @@ describe('band', () => {
     await ui.unmount()
   })
 
-  test('a branch without a PR or commits to push still opens its second row', async ($, on) => {
+  test('opens the second row on a branch without a PR or commits to push', async ($, on) => {
     const clock = world(on, QUIET)
     on('tool.register', () => ({ value: { tool: 'mcp__agents__show_draft', dispose: async () => undefined } }) as never)
     on('session.start', ($, e) => ({ cwd: e.cwd }))
@@ -241,7 +240,7 @@ describe('band', () => {
     await ui.unmount()
   })
 
-  test('the desktop draws a lock icon beside the Push button', async ($, on) => {
+  test('draws a lock icon beside the Push button on the desktop', async ($, on) => {
     const clock = world(on, FEATURE)
     on('tool.register', () => ({ value: { tool: 'mcp__agents__show_draft', dispose: async () => undefined } }) as never)
     on('session.start', ($, e) => ({ cwd: e.cwd }))
@@ -256,7 +255,7 @@ describe('band', () => {
     await ui.unmount()
   })
 
-  test('a skipped picker question shows as a decision until it is dropped or answered', async ($, on) => {
+  test('shows a skipped picker question as a decision until it is dropped or answered', async ($, on) => {
     world(on, FEATURE)
     // The mock picker answers every question but the ones in `skip`.
     const skip = new Set(['Lock style?', 'Push now?'])
@@ -286,7 +285,7 @@ describe('band', () => {
     await ui.unmount()
   })
 
-  test('the Draft tool fills the pane', async ($, on) => {
+  test('fills the Draft pane from the show_draft tool', async ($, on) => {
     world(on, FEATURE)
     on('ui.open', () => ({ value: { isPlaced: true } }))
 
