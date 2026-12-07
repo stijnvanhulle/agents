@@ -40,7 +40,7 @@ every minute while checks run.
 | Diff scope chip | Files and lines `gate` would review. Amber over 400 changed lines |
 | PR and CI chip | `#12` or `!12` as a link, with the checks or the pipeline |
 | Push chip | `push locked` until you say yes to a push in this turn |
-| Buttons | `Gate`, `Open PR`, `Issue`, `Draft`, and `Push` |
+| Buttons | `Gate`, `Open PR`, `Draft`, and `Push` |
 
 The `Draft` button opens a pane with the issue draft. The model fills it with the `show_draft`
 tool right before it asks, so you read the whole draft while the picker is open.

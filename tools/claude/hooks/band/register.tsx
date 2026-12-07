@@ -369,10 +369,6 @@ export const register: Register = on => {
           {feature && request === null && (
             <Button key="open-pr" plain label="Open PR" onPress={() => $.command.run({ command: 'agents:create-pr', args: '' })} />
           )}
-          {/* An issue comes before the branch, so Issue and Open PR never show together. */}
-          {feature === null && (
-            <Button key="issue" plain label="Issue" onPress={() => $.prompt.fill({ text: '/agents:create-issue ', mode: 'replace' })} />
-          )}
           {draft && <Button key="draft" plain label="Draft" onPress={() => $.ui.open({ id: PANE, title: 'Draft' })} />}
           {feature && !canPush && (feature.unpushed > 0 || !feature.hasUpstream) && (
             <Button key="push" plain label="Push" onPress={() => $.prompt.submit({ text: `Push \`${feature.branch}\`.`, asUser: true })} />

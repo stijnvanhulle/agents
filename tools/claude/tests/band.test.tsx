@@ -207,21 +207,6 @@ describe('band', () => {
     expect((await ui.find({ type: 'Text', text: /checks/ }))?.text).toBe('1/2 checks')
     expect(await ui.find({ key: 'gate' })).toBeDefined()
     expect(await ui.find({ key: 'open-pr' })).toBeUndefined()
-    expect(await ui.find({ key: 'issue' })).toBeUndefined()
-    await ui.unmount()
-  })
-
-  test('shows Issue on main, and Open PR on a branch with no request', async ($, on) => {
-    const answers = { ...MAIN, 'git status --porcelain=v2 --branch': '# branch.head main\n# branch.upstream origin/main\n# branch.ab +0 -0\n' }
-    const clock = world(on, answers)
-    on('tool.register', () => ({ value: { tool: 'mcp__agents__show_draft', dispose: async () => undefined } }) as never)
-    on('session.start', ($, e) => ({ cwd: e.cwd }))
-    await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true } as never)
-    await clock.settle()
-
-    const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-    expect(await ui.find({ key: 'issue' })).toBeDefined()
-    expect(await ui.find({ key: 'open-pr' })).toBeUndefined()
     await ui.unmount()
   })
 
