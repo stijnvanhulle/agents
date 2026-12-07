@@ -57,6 +57,10 @@ const GIT_VALUE_OPTIONS = new Set(['-c', '--git-dir', '--work-tree', '--namespac
 // `git push` options that take a value in the next word.
 const PUSH_VALUE_OPTIONS = new Set(['-o', '--push-option', '--repo', '--receive-pack', '--exec'])
 const ALL_BRANCHES = new Set(['--all', '--mirror', '--branches'])
+// A redirect such as `2>&1`, `>/dev/null`, or `<<EOF`, which the shell takes before the command runs.
+const REDIRECT = /^(?:\d+|&)?[<>]/
+// A redirect whose target is the next word, such as the `>` in `> out.log`.
+const BARE_REDIRECT = /^(?:\d+|&)?[<>]+&?$/
 
 const ISSUE_KINDS = {
   create: 'create',
@@ -166,10 +170,15 @@ function unquote(word: string): string {
   return word.replace(/^(['"])(.*)\1$/, '$2')
 }
 
+// The words left once the shell takes its redirects and their targets. A quoted `'>'` stays.
+function withoutRedirects(words: Array<string>): Array<string> {
+  return words.filter((word, index) => !REDIRECT.test(word) && !BARE_REDIRECT.test(words[index - 1] ?? ''))
+}
+
 /**
  * Splits a shell line into the words of each command: at `&&`, `||`, `;`, `|`, and new lines,
  * with `\` line breaks joined, the script of `sh -c` or `bash -c` read as commands of its own,
- * and grouping marks and prefixes such as `(`, `do`, and `env` dropped.
+ * and redirects, grouping marks, and prefixes such as `2>&1`, `(`, `do`, and `env` dropped.
  *
  * shortcut: splits on those marks inside quotes too, so a commit message holding `; git push`
  * reads as a push. Use a shell parser if that bites.
@@ -178,9 +187,7 @@ function commandsOf(line: string): Array<Array<string>> {
   const flat = line.replace(/\\\n/g, ' ').replace(/\b(?:ba|z|da)?sh\s+-c\s+(['"])([\s\S]*?)\1/g, '; $2 ;')
 
   return flat.split(/&&|\|\||[;|\n]/).map(part => {
-    const words = part
-      .trim()
-      .split(/\s+/)
+    const words = withoutRedirects(part.trim().split(/\s+/))
       .map(word => unquote(word.replace(/^[({]+|[)}]+$/g, '')))
       .filter(Boolean)
     const start = words.findIndex(word => !PREFIXES.has(word) && !/^\w+=/.test(word))
