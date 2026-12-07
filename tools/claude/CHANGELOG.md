@@ -1,5 +1,24 @@
 # @stijnvanhulle/claude-plugin
 
+## 2.16.1
+
+### Patch Changes
+
+- [#73](https://github.com/stijnvanhulle/agents/pull/73) [`838679a`](https://github.com/stijnvanhulle/agents/commit/838679a20f58232b570add17a1a33f9eddcbbcd9) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - The push guard lets a confirmed push through when the command redirects its output, such as with `2>&1`.
+
+- [#72](https://github.com/stijnvanhulle/agents/pull/72) [`ff41ae5`](https://github.com/stijnvanhulle/agents/commit/ff41ae5ed7dd0ee49de53fe628219a24b0381ca9) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - Every Claude Code session loads about 440 fewer tokens, and opening a pull request loads 1,350 fewer.
+  
+  - `gate` reads its Review mode from `references/review.md` only when it reviews.
+  - The `user-questions` rule, the `house` style, and six descriptions drop text the `ask` skill and skill bodies already hold.
+  - A `gate` review lists only the Open PR steps that fail, then one line for the rest.
+  
+  ```diff
+  - | Branch | pass |
+  - | Changeset | fail: none for `@scope/core` |
+  + | Changeset | fail: none for `@scope/core` |
+  + Branch, checks, commits, body, push, and CI pass.
+  ```
+
 ## 2.16.0
 
 ### Minor Changes
