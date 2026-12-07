@@ -1,6 +1,6 @@
 ---
 name: gitlab
-description: Reads and writes GitLab issues, merge requests, notes, approvals, pipelines, and labels through glab. Use when a skill or request names a GitLab issue, merge request, or project, or when the remote is a GitLab host.
+description: Reads and writes GitLab issues, MRs, notes, approvals, pipelines, and labels through glab. Use when a skill or request names a GitLab issue, MR, or project, or the remote is a GitLab host.
 ---
 
 # GitLab
@@ -49,6 +49,5 @@ triage, or comment through the `issue` skill.
 The URL of what you read or wrote, and the command that failed when one did.
 
 Write each reference as a link: `[!12](<web_url>)` for a merge request and `[#12](<web_url>)` for
-an issue. Take `web_url` from `glab mr view 12 --output json` or `glab issue view 12 --output json`,
-since the host and the group path differ per project (`/-/merge_requests/12`, `/-/issues/12`). In
-a merge request or issue on the same project, the bare `!12` or `#12` links by itself.
+an issue, with `web_url` from `glab mr view 12 --output json` or `glab issue view 12 --output json`.
+In a merge request or issue on the same project, the bare `!12` or `#12` links by itself.

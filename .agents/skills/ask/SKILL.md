@@ -1,6 +1,6 @@
 ---
 name: ask
-description: Puts a decision to the user through the client's native picker, or a lettered list when none exists. Use for any question with discrete answers, such as a push, a version bump, or which findings to fix, even when no other skill says to ask.
+description: Asks the user to decide through the native picker, or a lettered list when there is none. Use for any question with discrete answers, such as a push, a bump, or which findings to fix, even when no skill says to ask.
 ---
 
 # Ask
@@ -19,12 +19,11 @@ Use the first one the session has. Never call a tool that is not available.
 | `request_user_input` | Codex Plan mode | [references/codex.md](references/codex.md) |
 | None | Lettered options in chat, same order plus `Other`. Ask for the letter | |
 
-Read only the file for the tool you use: those pickers have their own limits.
+Read only the file for the tool you use.
 
 ## 2. Show the details
 
-In the same reply, before the picker call, write one block per decision. The picker covers the
-chat on mobile, so the blocks are the only place to judge a decision. Stack them, never in a
+In the same reply, before the picker call, write one block per decision, stacked and never in a
 table.
 
 ````md
@@ -51,8 +50,7 @@ table.
 4. Skip
 ````
 
-1. A `---` rule, then a `###` heading: the number of the decision and its short name. No mark
-   in front.
+1. A `---` rule and a `###` heading with the decision's number and short name, no mark in front.
 2. Bullets with a bold key, one sentence each:
    - `Severity`: blocking, should fix, or nit, for a finding only.
    - `Where`: `path:line`, the PR, or the setting.
@@ -82,10 +80,13 @@ Prefer: header `types.ts`
 - Each description says what happens after the pick and its cost: lines or files, and whether
   behavior changes.
 - Where the picker has a preview per option (`preview` in `AskUserQuestion`), fill it for every
-  option that changes code or output, with that option's `diff` or output.
-- One single-select question per independent decision, sent together. `AskUserQuestion` takes
-  four per call, so send the rest in a follow-up call. Never a bundle such as `All`, `None`, or
-  `Apply both`. Allow multiple selection only when several answers can be true.
+  option that changes code or output, with that option's `diff` or output in a fenced block, since
+  a bare `-` or `+` line renders as a bullet.
+- One single-select question per independent decision. Put the questions of one concept, such as
+  one pass, skill, or kind of fix, in one call of up to 10 steps. Send the next concept in the
+  next call, after the first answers. When the picker takes fewer, split the group. Never a bundle
+  such as `All`, `None`, or `Apply both`. Allow multiple selection only when several answers can
+  be true.
 - For an open question, offer likely answers and allow custom input, unless the calling skill
   forbids guessed options.
 - Never put a secret in an option. Ask for it in prose and never echo it.

@@ -46,11 +46,7 @@ changed) rather than forcing a finding.
 
 Every finding must include a concrete fix and a `path:line` reference. Check the author's
 claims in the PR description and commit messages against the diff, and quote the exact line
-that shows each finding. Group findings by
-severity (blocking, should-fix, nit) within each category above, in the order the categories are
-listed.
+that shows each finding. Group findings by severity (blocking, should-fix, nit) within each
+category above, in the order listed.
 
-You inspect code only and never edit files or ask the user. Return the findings list to the
-caller, which puts them through the `ask` skill (the `gate` skill does this for a pull request)
-and hands each confirmed fix to the skill that owns its category (`deslop`, `jsdoc`, `humanizer`,
-`documentation`).
+You inspect code only: never edit files or ask the user. Return the findings list to the caller.

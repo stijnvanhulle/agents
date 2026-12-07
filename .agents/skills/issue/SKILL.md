@@ -1,6 +1,6 @@
 ---
 name: issue
-description: Drafts a GitHub, GitLab, or Jira issue with its type, labels, and fields set from real values, and creates or triages it only after the user confirms the draft. Use when asked to open, file, or report an issue or bug, to triage one named issue, or to turn a finding into a ticket.
+description: Drafts a GitHub, GitLab, or Jira issue with its type, labels, and fields set from real values, and creates or triages it only after the user confirms. Use when asked to open, file, or report an issue or bug, triage one issue, or turn a finding into a ticket.
 ---
 
 # Issue
@@ -53,9 +53,9 @@ Priority, or Effort stays ambiguous, use the `ask` skill.
 
 ## 5. Remove the tells
 
-Run the `humanizer` skill over the title and the body. You wrote them in this task, so fix the
-tells in place, and the first draft the user sees is already clean. Leave quoted text as it is:
-error messages, log lines, commands, and the reporter's own words.
+Run the `humanizer` skill over the title and the body and fix the tells in place, so the first
+draft the user sees is clean. Leave quoted text as it is: error messages, log lines, commands, and
+the reporter's own words.
 
 Then read the title on its own, since a list or a search result shows nothing else:
 
@@ -108,8 +108,8 @@ change the draft, or stop. The draft is the detail block for that question:
 - Create only after `Create it`. One yes covers one issue, so a split report gets one block and
   one question per issue.
 - After `Change the draft`, make the change, run step 5 again, and ask again.
-- When the answer is stop, or the question is skipped or unanswered, create nothing. Leave the
-  draft in the reply and say that nothing was created.
+- When the answer is stop, or the question is skipped or unanswered, create nothing and reply
+  as Output says.
 - A comment on a duplicate and a triage edit wait for their own yes. Show the comment text or the
   changed fields as the draft, and ask `Post it`, `Change the draft`, or `Stop`. One `Post it`
   covers one comment or edit.
