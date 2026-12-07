@@ -180,17 +180,26 @@ export function pushTargets(args: string[], current: string): string[] {
 }
 
 /**
- * Whether a shell line creates (`create`) or changes (`write`) a GitHub or GitLab issue.
+ * Whether a shell line creates (`create`) or changes (`write`) a GitHub, GitLab, or Jira issue,
+ * through `gh`, `glab`, `acli`, `jira`, or a write to Jira's REST API.
  *
  * @example
  * trackerWrite('gh issue create --title "x"') // 'create'
  * trackerWrite('glab issue note 12 -m "x"') // 'write'
+ * trackerWrite('acli jira workitem create --summary "x"') // 'create'
  */
 export function trackerWrite(line: string): 'create' | 'write' | undefined {
-  const match = /\b(gh|glab)\s+issue\s+(create|new|comment|note|edit|update|close|reopen|delete|transfer)\b/.exec(line)
-  if (!match) {
-    return undefined
+  const cli =
+    /\b(?:gh|glab)\s+issue\s+(create|new|comment|note|edit|update|close|reopen|delete|transfer)\b/.exec(line) ??
+    /\bacli\s+jira\s+workitem\s+(create|edit|transition|assign|comment|delete|link|clone)/.exec(line) ??
+    /\bjira\s+issue\s+(create|edit|move|assign|comment|delete|link|clone)\b/.exec(line)
+  if (cli) {
+    return cli[1] === 'create' || cli[1] === 'new' ? 'create' : 'write'
   }
 
-  return match[2] === 'create' || match[2] === 'new' ? 'create' : 'write'
+  // shortcut: any write to Jira's issue API counts as a create, so a comment through curl takes a yes of its own.
+  const isJiraApi = /\/rest\/api\/(?:2|3|latest)\/issue/.test(line)
+  const isWrite = /\b(POST|PUT|DELETE)\b|\s(?:-d|--data\S*|--post-\S+|--json|-F|--form)\b/.test(line)
+
+  return isJiraApi && isWrite ? 'create' : undefined
 }

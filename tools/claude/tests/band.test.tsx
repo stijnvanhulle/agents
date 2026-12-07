@@ -99,6 +99,10 @@ describe('git', () => {
     expect(trackerWrite('gh issue create --title "x"')).toBe('create')
     expect(trackerWrite('glab issue note 12 -m "x"')).toBe('write')
     expect(trackerWrite('gh pr view 12')).toBeUndefined()
+    expect(trackerWrite('acli jira workitem create --summary "x"')).toBe('create')
+    expect(trackerWrite('jira issue comment add WC-1 "x"')).toBe('write')
+    expect(trackerWrite("curl -X POST https://x.atlassian.net/rest/api/3/issue -d '{}'")).toBe('create')
+    expect(trackerWrite('curl https://x.atlassian.net/rest/api/3/issue/WC-1')).toBeUndefined()
   })
 })
 
@@ -154,6 +158,24 @@ describe('tracker guard', () => {
     expect((await bash($, 'gh issue create --title "x"')).deny).toBeUndefined()
     expect((await bash($, 'gh issue edit 3 --add-label bug')).deny).toBeUndefined()
     expect((await bash($, 'gh issue create --title "y"')).deny).toContain('issue create held')
+  })
+
+  test('holds a Jira create through executeWrite, and lets a Confluence write through', async ($, on) => {
+    world(on, FEATURE)
+    on('tool.call', { tool: 'mcp__atlassian__executeWrite' }, () => ({ result: {}, text: 'ok' }) as never)
+
+    const jira = await $.tool.call({ tool: 'mcp__atlassian__executeWrite', name: 'createJiraIssue', inputs: {} } as never)
+    expect(jira.deny).toContain('issue create held')
+    const page = await $.tool.call({ tool: 'mcp__atlassian__executeWrite', name: 'createConfluencePage', inputs: {} } as never)
+    expect(page.deny).toBeUndefined()
+  })
+
+  test('a picker answer that only starts with Create is no yes', async ($, on) => {
+    world(on, FEATURE)
+    answer(on, 'Create the branch')
+    await ask($)
+
+    expect((await bash($, 'gh issue create --title "x"')).deny).toContain('issue create held')
   })
 
   test('holds a Jira create without a yes', async ($, on) => {

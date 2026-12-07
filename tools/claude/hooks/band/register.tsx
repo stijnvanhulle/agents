@@ -12,6 +12,8 @@ const band = atom({ plugin: 'agents', key: 'band' } as const, EMPTY)
 // Jira, GitHub, and GitLab tools that write an issue or a comment on one.
 const TRACKER_TOOL =
   /^mcp__.+__(createJiraIssue|editJiraIssue|addCommentToJiraIssue|addOrEditJiraIssueComment|transitionJiraIssue|issue_write|create_issue|update_issue|add_issue_comment|create_issue_note)$/
+// The Atlassian connector's generic write tools, which run any operation by name.
+const EXECUTE_TOOL = /^mcp__.+__(executeWrite|executeDestructive)$/
 // shortcut: 400 changed lines marks a large diff. Make it an option if that misfires.
 const LARGE = 400
 
@@ -190,7 +192,8 @@ export const register: Register = on => {
   on('tool.call', { tool: 'AskUserQuestion' }, async ($, e, next) => {
     const ran = await next(e)
     const answers = answersOf(ran)
-    turn.yeses += answers.filter(answer => /^(create|post)\b/i.test(answer)).length
+    // Only the issue skill's own answers count, not "Create the branch".
+    turn.yeses += answers.filter(answer => /^(create|post) it\b/i.test(answer)).length
     if (answers.some(answer => /^push\b/i.test(answer))) {
       await update($, band, b => ({ ...b, canPush: true }))
     }
@@ -247,9 +250,17 @@ export const register: Register = on => {
     return /\b(push|commit|issue)\b/.test(e.command) ? { deny: 'agents: the band guard failed, so the command is held.' } : next(e)
   })
 
-  on('tool.call', { tool: TRACKER_TOOL }, async ($, e, next) => {
+  on('tool.call', { tool: [TRACKER_TOOL, EXECUTE_TOOL] }, async ($, e, next) => {
     const input = e as unknown as Record<string, unknown>
-    const isCreate = /__(createJiraIssue|create_issue)$/.test(e.tool) || (e.tool.endsWith('__issue_write') && input.method === 'create')
+    const isExecute = EXECUTE_TOOL.test(e.tool)
+    const operation = String(input.name ?? '')
+    if (isExecute && !/jira|issue/i.test(operation)) {
+      return next(e)
+    }
+
+    const isCreate = isExecute
+      ? /^create/i.test(operation)
+      : /__(createJiraIssue|create_issue)$/.test(e.tool) || (e.tool.endsWith('__issue_write') && input.method === 'create')
     const write = isCreate ? 'create' : 'write'
     const held = heldWrite(write)
     if (held) {
