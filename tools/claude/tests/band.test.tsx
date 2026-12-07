@@ -250,7 +250,8 @@ describe('band', () => {
 
     const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
     await ui.press({ key: 'branch' })
-    expect((await ui.find({ type: 'Svg' }))?.props.alt).toBe('Push locked')
+    expect((await ui.findAll({ type: 'Svg' })).map(({ props }) => props.alt)).toEqual(['Changed files', 'Push locked'])
+    expect(await ui.find({ type: 'Text', text: '•' })).toBeDefined()
     expect((await ui.find({ key: 'push' }))?.props.label).toBe('2 to push')
     await ui.unmount()
   })

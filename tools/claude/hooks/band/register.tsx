@@ -21,6 +21,8 @@ const LARGE = 400
 // Line icons beside the Push button. Surfaces draw an Svg as an image, so the strokes carry a fixed color that reads on light and dark.
 const LOCK_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#8b93a1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
+const FILE_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#8b93a1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>'
 const UNLOCK_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#3fa66b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.8"/></svg>'
 
@@ -452,13 +454,25 @@ export const register: Register = on => {
         {isOpen && (
           <Box flexDirection="row" alignItems="center" gap={2} paddingLeft={2}>
             {git && git.ahead > 0 && <Text dimColor>{git.ahead} ahead</Text>}
+            {/* A pill like the desktop's own diff chip. The terminal has no icon or border room, so it names the files. */}
             {git && git.scope.files > 0 && (
-              <Box flexDirection="row" gap={1}>
-                <Text bold color={lines > LARGE ? 'warning' : undefined}>
-                  {git.scope.files} {git.scope.files === 1 ? 'file' : 'files'}
+              <Box
+                flexDirection="row"
+                alignItems="center"
+                gap={1}
+                {...(Svg ? { borderStyle: 'round', borderDimColor: true, paddingX: 'sm' as const } : {})}
+              >
+                {Svg && <Svg source={FILE_SVG} alt="Changed files" width={13} height={13} />}
+                <Text bold dimColor={lines <= LARGE} color={lines > LARGE ? 'warning' : undefined}>
+                  {Svg ? git.scope.files : `${git.scope.files} ${git.scope.files === 1 ? 'file' : 'files'}`}
                 </Text>
-                <Text color="success">+{git.scope.added}</Text>
-                <Text color="error">−{git.scope.removed}</Text>
+                {Svg && <Text dimColor>•</Text>}
+                <Text bold color="success">
+                  +{git.scope.added}
+                </Text>
+                <Text bold color="error">
+                  −{git.scope.removed}
+                </Text>
               </Box>
             )}
             {feature &&
