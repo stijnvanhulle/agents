@@ -217,8 +217,10 @@ describe('band', () => {
     await clock.settle()
 
     const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-    expect((await ui.find({ type: 'Text', text: '●' }))?.props.color).toBe('warning')
+    expect((await ui.find({ type: 'Text', text: /^●$/ }))?.props.color).toBe('warning')
     expect(await ui.find({ type: 'Text', text: 'feature/x' })).toBeDefined()
+    // A long name ends in an ellipsis instead of pushing the buttons off the row.
+    expect((await ui.find({ type: 'Text', text: /^● feature\/x$/ }))?.props.wrap).toBe('truncate-end')
     expect(await ui.find({ key: 'deslop' })).toBeDefined()
     expect(await ui.find({ key: 'humanizer' })).toBeDefined()
     expect(await ui.find({ key: 'gate' })).toBeDefined()
