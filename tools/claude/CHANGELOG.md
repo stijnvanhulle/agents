@@ -1,5 +1,11 @@
 # @stijnvanhulle/claude-plugin
 
+## 2.19.0
+
+### Minor Changes
+
+- [#96](https://github.com/stijnvanhulle/agents/pull/96) [`3637022`](https://github.com/stijnvanhulle/agents/commit/36370226cb774579953e88175c7d8ec3651f97ef) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - The agents band is one row of skill buttons: `Deslop`, `Humanizer`, `Gate`, and `Open PR`, plus `Draft` and the open decisions when they have something to show. The branch name, the details row, and the Push button are gone. Say yes to a push in the picker or by typing "push".
+
 ## 2.18.2
 
 ### Patch Changes
