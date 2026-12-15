@@ -642,12 +642,20 @@ export const register: Register = on => {
     const where = dir ? `in ${dir}` : ''
     const dot = <Text color={dotColor(git)}>●</Text>
     const toggle = isOpen ? 'hide' : 'show'
+    // One Text, so the folder and branch cut together at the end instead of each wrapping.
+    const name = (
+      <Text wrap="truncate-end">
+        {dot} {folder ? <Text dimColor>{folder} </Text> : null}
+        <Text bold>{branchName}</Text>
+      </Text>
+    )
 
     const mine = (
       <Box flexDirection="column" width={e.props.bodyColumns}>
         <Box flexDirection="row" alignItems="center" gap={2}>
+          {/* The only part that shrinks: a long folder or branch name ends in an ellipsis, so the buttons stay on the row. */}
           {git && (
-            <Box flexDirection="row" alignItems="center" gap={1}>
+            <Box flexDirection="row" alignItems="center" flexShrink={1} minWidth={0} overflow="hidden">
               {hasDetails ? (
                 <Button
                   key="branch"
@@ -655,29 +663,26 @@ export const register: Register = on => {
                   label={`${branchName}, ${toggle} the details row`}
                   onPress={() => update($, band, b => ({ ...b, isExpanded: !b.isExpanded }))}
                 >
-                  {dot} {folder ? <Text dimColor>{folder} </Text> : null}
-                  <Text bold>{branchName}</Text>
+                  {name}
                 </Button>
               ) : (
-                <Box flexDirection="row" gap={1}>
-                  {dot}
-                  {folder && <Text dimColor>{folder}</Text>}
-                  <Text bold>{branchName}</Text>
-                </Box>
+                name
               )}
             </Box>
           )}
           {/* Stays on the main row, so a skipped question shows while the details row is hidden. */}
           {decisions.length > 0 && (
-            <Button key="decisions" plain onPress={() => $.ui.open({ id: DECISIONS_PANE, title: 'Decisions' })}>
-              <Text color="warning">
-                {decisions.length} {decisions.length === 1 ? 'decision' : 'decisions'}
-              </Text>
-            </Button>
+            <Box flexShrink={0}>
+              <Button key="decisions" plain onPress={() => $.ui.open({ id: DECISIONS_PANE, title: 'Decisions' })}>
+                <Text color="warning">
+                  {decisions.length} {decisions.length === 1 ? 'decision' : 'decisions'}
+                </Text>
+              </Button>
+            </Box>
           )}
           <Box flexGrow={1} />
           {/* One tight group at the right edge: the desktop draws native buttons with their own padding. */}
-          <Box flexDirection="row" alignItems="center" gap="xs">
+          <Box flexDirection="row" alignItems="center" flexShrink={0} gap="xs">
             {git && (
               <Button key="deslop" plain label="Deslop" onPress={() => $.command.run({ command: 'agents:deslop', args: where })} />
             )}
