@@ -1,9 +1,9 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, PromptSubmitInput, Register } from 'claude-code'
 
-import { gitCalls, parseGithubPr, parseGitlabMr, parseShortstat, parseStatus, pushTargets, trackerWrites } from './git'
+import { gitCalls, pushTargets, trackerWrites } from './git'
 import type { GitCall, TrackerWrite, TrackerWrites } from './git'
-import type { Band, Ci, Decision, Draft, Git, Request } from './types'
+import type { Band, Decision, Draft, Git } from './types'
 
 type PickerResult = { answers?: Record<string, unknown>; response?: string; followUp?: boolean; afkTimeoutMs?: number }
 
@@ -14,7 +14,7 @@ type McpWrite = { tool: string; operation: string; method: unknown }
 const PANE = 'agents-draft'
 const DECISIONS_PANE = 'agents-decisions'
 const DRAFT_TOOL = 'mcp__agents__show_draft'
-const EMPTY: Band = { git: null, request: null, draft: null, pushBranch: null, isExpanded: false, decisions: [], dir: null }
+const EMPTY: Band = { git: null, hasRequest: false, draft: null, pushBranch: null, decisions: [], dir: null }
 const band = atom({ plugin: 'agents', key: 'band' } as const, EMPTY)
 
 // Jira, GitHub, and GitLab tools that write an issue or a comment on one.
@@ -24,8 +24,6 @@ const TRACKER_TOOL =
 const EXECUTE_TOOL = /^mcp__.+__(executeWrite|executeDestructive)$/
 // GitHub and GitLab tools that write commits to a remote branch without git.
 const PUSH_TOOL = /^mcp__.+__(push_files|create_or_update_file|delete_file)$/
-// shortcut: 400 changed lines marks a large diff. Make it an option if that misfires.
-const LARGE = 400
 // Commands that write a commit on the current branch.
 const COMMITTING = new Set(['commit', 'merge', 'cherry-pick', 'revert', 'am'])
 const BRANCH_FLAGS = new Set(['-c', '-C', '-b', '-B', '--create', '--force-create'])
@@ -34,23 +32,13 @@ const WORKTREE_VALUE_OPTIONS = new Set(['-b', '-B', '--reason'])
 // Words before "push" that make a message a no.
 const NOT_PUSH = /\b(?:don't|do not|never|no|not|wait)\b[^.?!]{0,20}\bpush/i
 
-const CI_COLOR = { passed: 'success', failed: 'error', running: 'warning', none: undefined } as const satisfies Record<Ci, string | undefined>
-
-// Line icons beside the Push button. Surfaces draw an Svg as an image, so the strokes carry a fixed color that reads on light and dark.
-const LOCK_SVG =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#8b93a1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
-const FILE_SVG =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#8b93a1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>'
-const UNLOCK_SVG =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#3fa66b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.8"/></svg>'
-
 const CREATE_HELD = 'agents: issue create held. Show the draft and ask with the `ask` skill first. Each `Create it` answer opens one create.'
 const WRITE_HELD = 'agents: issue change held. Ask with the `ask` skill first. Each `Post it` answer opens one comment or edit.'
 const DESTROY_HELD = 'agents: issue deletes and transfers are always held. Ask the person to do it themselves.'
 const LOOP_HELD = 'agents: issue writes inside a loop or xargs are held. Run one write per command.'
 const OPERATION_HELD = 'agents: an Atlassian write without an operation name is held.'
 const PUSH_HELD =
-  'agents: push held. Ask with the `ask` skill and name the branch. An answer that starts with "Push", the Push button, or the person typing "push it" opens it for that branch in this turn.'
+  'agents: push held. Ask with the `ask` skill and name the branch. An answer that starts with "Push", or the person typing "push it" opens it for that branch in this turn.'
 const PUSH_MAIN_HELD = 'agents: pushes to the default branch, main, or master are blocked, even with a yes. Push a feature branch.'
 
 // Issue yeses and the writes they allowed in this turn. A reload sets them to zero, so it can only hold more writes, never fewer.
@@ -174,40 +162,20 @@ async function defaultBranch($: EngineInterface, cwd: string) {
 }
 
 async function readGit($: EngineInterface, cwd: string): Promise<Git | null> {
-  const text = await run($, ['git', 'status', '--porcelain=v2', '--branch'], cwd)
-  if (text === undefined) {
+  const branch = await currentBranch($, cwd)
+  if (branch === undefined) {
     return null
   }
 
-  const status = parseStatus(text)
-  const base = await defaultBranch($, cwd)
-  const ahead = Number((await run($, ['git', 'rev-list', '--count', `origin/${base}..HEAD`], cwd))?.trim() ?? 0)
-  const isDirty = status.changed + status.untracked > 0
-  const stat = parseShortstat((await run($, ['git', 'diff', '--shortstat', isDirty ? 'HEAD' : `origin/${base}...HEAD`], cwd)) ?? '')
-
-  return {
-    branch: status.branch,
-    isProtected: isProtectedBranch({ branch: status.branch, base }),
-    isDirty,
-    hasUpstream: status.upstreamAhead !== null,
-    ahead,
-    unpushed: status.upstreamAhead ?? ahead,
-    scope: { ...stat, files: stat.files + status.untracked },
-  }
+  return { branch, isProtected: isProtectedBranch({ branch, base: await defaultBranch($, cwd) }) }
 }
 
-// shortcut: a remote with "gitlab" in its address goes to glab, the rest to gh. Self-hosted GitLab under another name shows no chip.
-async function readRequest($: EngineInterface, cwd: string): Promise<Request | null> {
+// shortcut: a remote with "gitlab" in its address goes to glab, the rest to gh. Self-hosted GitLab under another name reads as no request.
+async function readHasRequest($: EngineInterface, cwd: string): Promise<boolean> {
   const remote = (await run($, ['git', 'remote', 'get-url', 'origin'], cwd)) ?? ''
-  if (/gitlab/i.test(remote)) {
-    const json = await run($, ['glab', 'mr', 'view', '--output', 'json'], cwd)
+  const argv = /gitlab/i.test(remote) ? ['glab', 'mr', 'view'] : ['gh', 'pr', 'view', '--json', 'number']
 
-    return json ? parseGitlabMr(json) : null
-  }
-
-  const json = await run($, ['gh', 'pr', 'view', '--json', 'number,url,state,statusCheckRollup'], cwd)
-
-  return json ? parseGithubPr(json) : null
+  return (await run($, argv, cwd)) !== undefined
 }
 
 // The folder the band reads: where the agent last committed, pushed, or switched branches, or the session folder.
@@ -226,23 +194,10 @@ async function refresh($: EngineInterface, withRequest: boolean) {
     return refresh($, true)
   }
 
+  const isFeature = git !== null && !git.isProtected && git.branch !== ''
   const isNewBranch = git?.branch !== before.git?.branch
-  const hasRequest = git !== null && !git.isProtected && git.branch !== ''
-
-  if (!hasRequest) {
-    await update($, band, b => ({ ...b, git, request: null }))
-
-    return
-  }
-
-  const request = withRequest || isNewBranch ? await readRequest($, cwd) : before.request
-  await update($, band, b => ({ ...b, git, request }))
-}
-
-// Re-reads git every minute, and the request too while its checks run.
-async function tick($: EngineInterface) {
-  const { request } = await read($, band)
-  await refresh($, request?.ci === 'running')
+  const hasRequest = isFeature && (withRequest || isNewBranch ? await readHasRequest($, cwd) : before.hasRequest)
+  await update($, band, b => ({ ...b, git, hasRequest }))
 }
 
 function resolveDir({ dir, cwd, home }: { dir: string | undefined; cwd: string; home: string }): string {
@@ -368,22 +323,6 @@ function toDraft(input: Record<string, unknown>): Draft {
   }
 }
 
-function dotColor(git: Git | null): 'error' | 'warning' | 'success' {
-  if (git?.isProtected) {
-    return 'error'
-  }
-
-  return git?.isDirty ? 'warning' : 'success'
-}
-
-function waitingLabel(feature: Git | null): string {
-  if (feature === null || feature.unpushed === 0) {
-    return 'push'
-  }
-
-  return feature.hasUpstream ? `${feature.unpushed} to push` : 'not pushed'
-}
-
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await update($, band, b => ({ ...b, pushBranch: null, dir: null }))
@@ -413,7 +352,7 @@ export const register: Register = on => {
       .catch(() => $.ui.status('agents band: the Draft tool did not register'))
     void refresh($, true).catch(() => undefined)
     $.clock.every(60_000, () => {
-      void tick($).catch(() => undefined)
+      void refresh($, false).catch(() => undefined)
     })
 
     return next(e)
@@ -622,149 +561,30 @@ export const register: Register = on => {
 
     // Other mods share this slot: theirs draw below ours. next(e) rejects only when nothing answers beneath.
     const below = await next(e).catch(() => undefined)
-    const { git, request, draft, pushBranch = null, isExpanded, decisions = [], dir = null } = await read($, band)
-    const { Box, Button, Link, Text } = $.ui.resolve(e)
-    // The terminal has no Svg, so it spells the lock out.
-    const Svg = e.surface === 'terminal' ? undefined : $.ui.resolve(e).Svg
-    const lines = git ? git.scope.added + git.scope.removed : 0
-    const feature = git !== null && !git.isProtected && git.branch !== '' ? git : null
-    const canPush = feature !== null && pushBranch === feature.branch
-    const waiting = waitingLabel(feature)
-    const ciColor = request ? CI_COLOR[request.ci] : undefined
-
-    const showPush = feature !== null && (feature.unpushed > 0 || canPush)
-    // The second row holds the ahead count, the diff scope, the request, and the push chip. A tap on the branch shows or hides it.
-    const hasDetails = feature !== null || (git !== null && (git.ahead > 0 || git.scope.files > 0))
-    const isOpen = hasDetails && isExpanded === true
-    const branchName = git?.branch || 'detached HEAD'
-    // Outside the session folder, the band names the folder it follows, and Gate and Open PR work there.
-    const folder = dir?.split('/').filter(Boolean).at(-1)
+    const { git, hasRequest, draft, decisions = [], dir = null } = await read($, band)
+    const { Box, Button, Text } = $.ui.resolve(e)
+    const isFeature = git !== null && !git.isProtected && git.branch !== ''
+    // Outside the session folder, the skills run in the folder the band follows.
     const where = dir ? `in ${dir}` : ''
-    const dot = <Text color={dotColor(git)}>●</Text>
-    const toggle = isOpen ? 'hide' : 'show'
-    // One Text, so the folder and branch cut together at the end instead of each wrapping.
-    const name = (
-      <Text wrap="truncate-end">
-        {dot} {folder ? <Text dimColor>{folder} </Text> : null}
-        <Text bold>{branchName}</Text>
-      </Text>
-    )
 
+    // One row of skill buttons, with Decisions and Draft only while they have something to show.
     const mine = (
-      <Box flexDirection="column" width={e.props.bodyColumns}>
-        <Box flexDirection="row" alignItems="center" gap={2}>
-          {/* The only part that shrinks: a long folder or branch name ends in an ellipsis, so the buttons stay on the row. */}
-          {git && (
-            <Box flexDirection="row" alignItems="center" flexShrink={1} minWidth={0} overflow="hidden">
-              {hasDetails ? (
-                <Button
-                  key="branch"
-                  plain
-                  label={`${branchName}, ${toggle} the details row`}
-                  onPress={() => update($, band, b => ({ ...b, isExpanded: !b.isExpanded }))}
-                >
-                  {name}
-                </Button>
-              ) : (
-                name
-              )}
-            </Box>
-          )}
-          {/* Stays on the main row, so a skipped question shows while the details row is hidden. */}
-          {decisions.length > 0 && (
-            <Box flexShrink={0}>
-              <Button key="decisions" plain onPress={() => $.ui.open({ id: DECISIONS_PANE, title: 'Decisions' })}>
-                <Text color="warning">
-                  {decisions.length} {decisions.length === 1 ? 'decision' : 'decisions'}
-                </Text>
-              </Button>
-            </Box>
-          )}
-          <Box flexGrow={1} />
-          {/* One tight group at the right edge: the desktop draws native buttons with their own padding. */}
-          <Box flexDirection="row" alignItems="center" flexShrink={0} gap="xs">
-            {git && (
-              <Button key="deslop" plain label="Deslop" onPress={() => $.command.run({ command: 'agents:deslop', args: where })} />
-            )}
-            {git && (
-              <Button
-                key="humanizer"
-                plain
-                label="Humanizer"
-                onPress={() => $.command.run({ command: 'agents:humanizer', args: where })}
-              />
-            )}
-            {git && (
-              <Button key="gate" plain label="Gate" onPress={() => $.command.run({ command: 'agents:gate', args: where })} />
-            )}
-            {feature && request === null && (
-              <Button
-                key="open-pr"
-                plain
-                label="Open PR"
-                onPress={() => $.command.run({ command: 'agents:create-pr', args: where })}
-              />
-            )}
-            {draft && <Button key="draft" plain label="Draft" onPress={() => $.ui.open({ id: PANE, title: 'Draft' })} />}
-          </Box>
-        </Box>
-        {isOpen && (
-          <Box flexDirection="row" alignItems="center" gap={2} paddingLeft={3}>
-            {git && git.ahead > 0 && <Text dimColor>{git.ahead} ahead</Text>}
-            {/* The diff chip has no border or fill: the desktop draws both as a tall card. The terminal has no icon room, so it names the files. */}
-            {git && git.scope.files > 0 && (
-              <Box
-                flexDirection="row"
-                alignItems="center"
-                gap={Svg ? 'xs' : 1}
-              >
-                {Svg && <Svg source={FILE_SVG} alt="Changed files" width={13} height={13} />}
-                <Text bold dimColor={lines <= LARGE} color={lines > LARGE ? 'warning' : undefined}>
-                  {Svg ? git.scope.files : `${git.scope.files} ${git.scope.files === 1 ? 'file' : 'files'}`}
-                </Text>
-                {Svg && <Text dimColor>•</Text>}
-                <Text bold color="success">
-                  +{git.scope.added}
-                </Text>
-                <Text bold color="error">
-                  −{git.scope.removed}
-                </Text>
-              </Box>
-            )}
-            {feature &&
-              (request ? (
-                <Box flexDirection="row" gap={1}>
-                  <Link href={request.url} label={request.ref} />
-                  {request.checks !== '' && <Text color={ciColor}>{request.checks}</Text>}
-                  {request.state !== 'open' && <Text dimColor>· {request.state}</Text>}
-                </Box>
-              ) : (
-                <Text dimColor>no PR yet</Text>
-              ))}
-            {feature && !showPush && <Text dimColor>nothing to push</Text>}
-            {/* One push chip: what waits on the remote, locked until a yes in this turn. A tap is the person's yes for this branch. */}
-            {feature && showPush && (
-              <Box flexDirection="row" alignItems="center" flexShrink={0} gap={1}>
-                {Svg && <Svg source={canPush ? UNLOCK_SVG : LOCK_SVG} alt={canPush ? 'Push open' : 'Push locked'} width={14} height={14} />}
-                {canPush ? (
-                  <Text color="success">
-                    {Svg ? waiting : `${waiting} open`}
-                  </Text>
-                ) : (
-                  <Button
-                    key="push"
-                    plain
-                    label={Svg ? waiting : `${waiting} locked`}
-                    onPress={async () => {
-                      await update($, band, b => ({ ...b, pushBranch: feature.branch }))
-                      await $.prompt.submit({ text: `Push \`${feature.branch}\`.`, asUser: true, wait: false })
-                    }}
-                  />
-                )}
-              </Box>
-            )}
-          </Box>
+      <Box flexDirection="row" alignItems="center" gap="xs" width={e.props.bodyColumns}>
+        <Box flexGrow={1} />
+        {decisions.length > 0 && (
+          <Button key="decisions" plain onPress={() => $.ui.open({ id: DECISIONS_PANE, title: 'Decisions' })}>
+            <Text color="warning">
+              {decisions.length} {decisions.length === 1 ? 'decision' : 'decisions'}
+            </Text>
+          </Button>
         )}
+        {git && <Button key="deslop" plain label="Deslop" onPress={() => $.command.run({ command: 'agents:deslop', args: where })} />}
+        {git && <Button key="humanizer" plain label="Humanizer" onPress={() => $.command.run({ command: 'agents:humanizer', args: where })} />}
+        {git && <Button key="gate" plain label="Gate" onPress={() => $.command.run({ command: 'agents:gate', args: where })} />}
+        {isFeature && !hasRequest && (
+          <Button key="open-pr" plain label="Open PR" onPress={() => $.command.run({ command: 'agents:create-pr', args: where })} />
+        )}
+        {draft && <Button key="draft" plain label="Draft" onPress={() => $.ui.open({ id: PANE, title: 'Draft' })} />}
       </Box>
     )
 
