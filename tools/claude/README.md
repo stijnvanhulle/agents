@@ -28,20 +28,18 @@ only for the current checkout.
 
 ## Band
 
-A row above the prompt, drawn by `hooks/band/register.tsx`, so the branch, its request, and
-what waits on your yes stay in view. It reads git after each turn and every minute, and the
-request again while its checks run. The band and its guards load with the plugin and have no
-switch of their own.
+One row of buttons above the prompt, drawn by `hooks/band/register.tsx`. Each button runs a
+skill. The band reads git after each turn and every minute, only to know which buttons to show.
+The band and its guards load with the plugin and have no switch of their own.
 
-| Part | What it shows or does |
+| Button | What it does |
 | --- | --- |
-| Branch chip | The branch, with a dot: green when clean, amber with uncommitted changes, red on the default branch, `main`, or `master`. A tap shows or hides the details row, hidden by default |
-| Decisions chip | Picker questions you skipped, such as `2 decisions`. A tap opens a pane where each one has `Ask again` and `Drop` |
-| Ahead count | Details row: commits ahead of the default branch |
-| Diff scope chip | Details row: files and lines `gate` would review. Amber over 400 changed lines |
-| PR and CI chip | Details row: `#12` or `!12` as a link, with the checks or the pipeline |
-| Push button | Details row: commits waiting for the remote, such as `2 to push`, beside a lock icon. A tap is your yes to push that branch in this turn, and the lock opens green. The terminal writes `locked` and `open` |
-| Buttons | `Deslop`, `Humanizer`, `Gate`, `Open PR` until the branch has a request, and `Draft` once a draft exists |
+| `Deslop`, `Humanizer`, `Gate` | Runs that skill. Shown in any git folder |
+| `Open PR` | Runs `create-pr`. Shown on a feature branch without a PR or MR |
+| `Draft` | Opens the issue draft. Shown once a draft exists |
+| Decisions | Opens the picker questions you skipped, such as `2 decisions`. Each one has `Ask again` and `Drop` |
+
+When the agent works in another folder, such as a worktree, the buttons run their skill there.
 
 The `Draft` button opens a pane with the issue draft. The model fills it with the `show_draft`
 tool right before it asks, so you read the whole draft while the picker is open.
@@ -49,9 +47,8 @@ tool right before it asks, so you read the whole draft while the picker is open.
 The guards deny the tool call and say why. A yes lasts until the turn ends.
 
 The push guard holds `git push`, and the GitHub and GitLab tools that write files to a branch,
-until you say yes for that branch: a picker answer that starts with `Push`, a tap on the Push
-button, or a message that starts with "push". Pushes to the default branch, `main`, or `master`
-stay blocked after a yes.
+until you say yes for that branch: a picker answer that starts with `Push`, or a message that
+starts with "push". Pushes to the default branch, `main`, or `master` stay blocked after a yes.
 
 The main guard blocks a commit, merge, cherry-pick, revert, or `git am` on the default branch.
 It also holds a commit or push when it cannot read the branch.

@@ -1,16 +1,8 @@
-import type { Ci, Request, Scope } from './types'
-
 /**
  * A git call found in a shell line: its subcommand, the words after it, and the folder it runs in
  * when `-C` or an earlier `cd` names one.
  */
 export type GitCall = { sub: string; args: Array<string>; dir?: string }
-
-/**
- * What `git status --porcelain=v2 --branch` says about the branch and the tree.
- * `upstreamAhead` is null without an upstream, or when the upstream is gone.
- */
-export type Status = { branch: string; upstreamAhead: number | null; changed: number; untracked: number }
 
 /**
  * An issue write found in a shell line: a new issue, a change to one (a comment, edit, or
@@ -23,30 +15,7 @@ export type TrackerWrite = 'create' | 'write' | 'destroy'
  */
 export type TrackerWrites = { writes: Array<TrackerWrite>; isLooped: boolean }
 
-type GithubPr = { number: number; url: string; state: string; statusCheckRollup?: Array<{ conclusion?: string; state?: string }> }
-
-type GitlabMr = { iid: number; web_url: string; state: string; head_pipeline?: { status?: string } | null }
-
 type PushTargetsOptions = { args: Array<string>; current: string }
-
-const PASSED = new Set(['SUCCESS', 'NEUTRAL', 'SKIPPED', 'STALE'])
-const FAILED = new Set(['FAILURE', 'ERROR', 'CANCELLED', 'TIMED_OUT', 'ACTION_REQUIRED', 'STARTUP_FAILURE'])
-
-// GitLab pipeline statuses. One missing from the list reads as `none`, so the band stops polling it.
-const GITLAB_CI = {
-  success: 'passed',
-  skipped: 'passed',
-  failed: 'failed',
-  canceled: 'failed',
-  created: 'running',
-  pending: 'running',
-  preparing: 'running',
-  running: 'running',
-  canceling: 'running',
-  waiting_for_resource: 'running',
-  manual: 'none',
-  scheduled: 'none',
-} as const satisfies Record<string, Ci>
 
 // Words that run the next word as a command, so `env git push` and `do git push` still count.
 const PREFIXES = new Set(['do', 'then', 'else', 'env', 'command', 'exec', 'time', 'sudo', 'nohup', '!'])
@@ -70,101 +39,6 @@ const ISSUE_KINDS = {
   transfer: 'destroy',
 } as const satisfies Record<string, TrackerWrite>
 const ISSUE_WRITES = new Set(['comment', 'note', 'edit', 'update', 'close', 'reopen', 'lock', 'unlock', 'pin', 'unpin', 'move', 'assign', 'transition', 'link'])
-
-/**
- * Reads `git status --porcelain=v2 --branch`. A detached HEAD reads as an empty branch.
- *
- * @example
- * parseStatus('# branch.head main\n# branch.upstream origin/main\n# branch.ab +2 -0\n? new.ts\n')
- * // { branch: 'main', upstreamAhead: 2, changed: 0, untracked: 1 }
- */
-export function parseStatus(text: string): Status {
-  const lines = text.split('\n')
-  const header = (key: string) => lines.find(line => line.startsWith(`# branch.${key} `))?.slice(`# branch.${key} `.length)
-  const head = header('head') ?? ''
-  const ab = /^\+(\d+) -\d+$/.exec(header('ab') ?? '')
-
-  return {
-    branch: head === '(detached)' ? '' : head,
-    upstreamAhead: ab ? Number(ab[1]) : null,
-    changed: lines.filter(line => /^[12u] /.test(line)).length,
-    untracked: lines.filter(line => line.startsWith('? ')).length,
-  }
-}
-
-/**
- * Reads `git diff --shortstat`.
- *
- * @example
- * parseShortstat(' 4 files changed, 121 insertions(+), 21 deletions(-)')
- * // { files: 4, added: 121, removed: 21 }
- */
-export function parseShortstat(text: string): Scope {
-  const count = (pattern: RegExp) => Number(pattern.exec(text)?.[1] ?? 0)
-
-  return {
-    files: count(/(\d+) files? changed/),
-    added: count(/(\d+) insertions?/),
-    removed: count(/(\d+) deletions?/),
-  }
-}
-
-function githubCi({ passed, failed, total }: { passed: number; failed: number; total: number }): Ci {
-  if (total === 0) {
-    return 'none'
-  }
-  if (failed > 0) {
-    return 'failed'
-  }
-
-  return passed < total ? 'running' : 'passed'
-}
-
-function githubChecks({ passed, failed, total }: { passed: number; failed: number; total: number }): string {
-  if (total === 0) {
-    return ''
-  }
-
-  return failed > 0 ? `${failed} failed` : `${passed}/${total} checks`
-}
-
-/**
- * Reads `gh pr view --json number,url,state,statusCheckRollup`.
- */
-export function parseGithubPr(json: string): Request {
-  const pr = JSON.parse(json) as GithubPr
-  // A running check run has an empty conclusion, and a pending status context says PENDING.
-  const results = (pr.statusCheckRollup ?? []).map(check => check.conclusion || check.state || 'PENDING')
-  const counts = {
-    passed: results.filter(result => PASSED.has(result)).length,
-    failed: results.filter(result => FAILED.has(result)).length,
-    total: results.length,
-  }
-
-  return {
-    ref: `#${pr.number}`,
-    url: pr.url,
-    state: pr.state.toLowerCase(),
-    ci: githubCi(counts),
-    checks: githubChecks(counts),
-  }
-}
-
-/**
- * Reads `glab mr view --output json`.
- */
-export function parseGitlabMr(json: string): Request {
-  const mr = JSON.parse(json) as GitlabMr
-  const status = mr.head_pipeline?.status
-
-  return {
-    ref: `!${mr.iid}`,
-    url: mr.web_url,
-    state: mr.state === 'opened' ? 'open' : mr.state,
-    ci: status === undefined ? 'none' : (GITLAB_CI[status as keyof typeof GITLAB_CI] ?? 'none'),
-    checks: status === undefined ? '' : `pipeline ${status}`,
-  }
-}
 
 function unquote(word: string): string {
   return word.replace(/^(['"])(.*)\1$/, '$2')

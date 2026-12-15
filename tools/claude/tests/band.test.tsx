@@ -2,7 +2,7 @@ import type { On } from 'claude-code'
 import { describe, expect, mock, test } from 'claude-code/testing'
 import type { Engine } from 'claude-code/testing'
 
-import { gitCalls, parseGithubPr, parseGitlabMr, parseShortstat, parseStatus, pushTargets, trackerWrites } from '../hooks/band/git'
+import { gitCalls, pushTargets, trackerWrites } from '../hooks/band/git'
 
 const BAND = {
   plugin: 'agents',
@@ -17,12 +17,7 @@ const PANE = {
   props: { title: 'Draft', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 20 }, view: {} },
 } as const
 
-const PR = {
-  number: 65,
-  url: 'https://github.com/o/r/pull/65',
-  state: 'OPEN',
-  statusCheckRollup: [{ conclusion: 'SUCCESS' }, { conclusion: '', status: 'IN_PROGRESS' }],
-}
+const PR = { number: 65 }
 
 // What git and gh answer in a repo on feature/x with one changed and one new file.
 const FEATURE: Record<string, string> = {
@@ -33,7 +28,7 @@ const FEATURE: Record<string, string> = {
   'git rev-list --count origin/main..HEAD': '2\n',
   'git branch --show-current': 'feature/x\n',
   'git remote get-url origin': 'git@github.com:o/r.git\n',
-  'gh pr view --json number,url,state,statusCheckRollup': JSON.stringify(PR),
+  'gh pr view --json number': JSON.stringify(PR),
 }
 const MAIN = { ...FEATURE, 'git branch --show-current': 'main\n' }
 // A feature branch level with the remote and without a pull request.
@@ -68,26 +63,6 @@ const ask = ($: Engine) => $.tool.call({ tool: 'AskUserQuestion', questions: [] 
 const bash = ($: Engine, command: string) => $.tool.call({ tool: 'Bash', command } as never)
 
 describe('git', () => {
-  test('reads the branch, ahead count, and changed files', () => {
-    expect(parseStatus(FEATURE['git status --porcelain=v2 --branch'] ?? '')).toEqual({
-      branch: 'feature/x',
-      upstreamAhead: 2,
-      changed: 1,
-      untracked: 1,
-    })
-    expect(parseShortstat(' 4 files changed, 121 insertions(+), 21 deletions(-)')).toEqual({ files: 4, added: 121, removed: 21 })
-    expect(parseShortstat(' 1 file changed, 1 deletion(-)')).toEqual({ files: 1, added: 0, removed: 1 })
-  })
-
-  test('reads checks from gh and the pipeline from glab', () => {
-    expect(parseGithubPr(JSON.stringify(PR))).toEqual({ ref: '#65', url: PR.url, state: 'open', ci: 'running', checks: '1/2 checks' })
-    expect(parseGithubPr(JSON.stringify({ ...PR, statusCheckRollup: [{ conclusion: 'FAILURE' }, { state: 'SUCCESS' }] })).ci).toBe('failed')
-    expect(parseGithubPr(JSON.stringify({ ...PR, statusCheckRollup: [] })).ci).toBe('none')
-    expect(
-      parseGitlabMr(JSON.stringify({ iid: 12, web_url: 'https://gitlab.com/g/p/-/merge_requests/12', state: 'opened', head_pipeline: { status: 'success' } })),
-    ).toEqual({ ref: '!12', url: 'https://gitlab.com/g/p/-/merge_requests/12', state: 'open', ci: 'passed', checks: 'pipeline success' })
-  })
-
   test('finds git calls behind cd, -C, -c, and env prefixes', () => {
     expect(gitCalls('cd ../app && GIT_TRACE=1 git -c a=b push origin HEAD')).toEqual([{ sub: 'push', args: ['origin', 'HEAD'], dir: '../app' }])
     expect(gitCalls('git -C /r commit -m "x" | cat')).toEqual([{ sub: 'commit', args: ['-m', 'x'], dir: '/r' }])
@@ -209,7 +184,7 @@ describe('tracker guard', () => {
 })
 
 describe('band', () => {
-  test('shows the branch, the diff scope, and the buttons, with the PR row behind a tap on the branch', async ($, on) => {
+  test('shows one row of skill buttons, and hides Open PR once the branch has a PR', async ($, on) => {
     const clock = world(on, FEATURE)
     on('tool.register', () => ({ value: { tool: 'mcp__agents__show_draft', dispose: async () => undefined } }) as never)
     on('session.start', ($, e) => ({ cwd: e.cwd }))
@@ -217,35 +192,15 @@ describe('band', () => {
     await clock.settle()
 
     const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-    expect((await ui.find({ type: 'Text', text: /^●$/ }))?.props.color).toBe('warning')
-    expect(await ui.find({ type: 'Text', text: 'feature/x' })).toBeDefined()
-    // A long name ends in an ellipsis instead of pushing the buttons off the row.
-    expect((await ui.find({ type: 'Text', text: /^● feature\/x$/ }))?.props.wrap).toBe('truncate-end')
     expect(await ui.find({ key: 'deslop' })).toBeDefined()
     expect(await ui.find({ key: 'humanizer' })).toBeDefined()
     expect(await ui.find({ key: 'gate' })).toBeDefined()
     expect(await ui.find({ key: 'open-pr' })).toBeUndefined()
-
-    // Collapsed by default: the details row is hidden.
-    expect(await ui.find({ type: 'Text', text: '2 ahead' })).toBeUndefined()
-    expect(await ui.find({ type: 'Text', text: /^2 files$/ })).toBeUndefined()
-    expect(await ui.find({ type: 'Link' })).toBeUndefined()
-
-    await ui.press({ key: 'branch' })
-    expect(await ui.find({ type: 'Text', text: '2 ahead' })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /^2 files$/ })).toBeDefined()
-    expect((await ui.find({ type: 'Text', text: '+10' }))?.props.color).toBe('success')
-    expect((await ui.find({ type: 'Text', text: '−2' }))?.props.color).toBe('error')
-    expect((await ui.find({ type: 'Link' }))?.props.href).toBe(PR.url)
-    expect((await ui.find({ type: 'Text', text: /checks/ }))?.text).toBe('1/2 checks')
-    expect((await ui.find({ key: 'push' }))?.props.label).toBe('2 to push locked')
-
-    await ui.press({ key: 'branch' })
-    expect(await ui.find({ type: 'Link' })).toBeUndefined()
+    expect(await ui.find({ type: 'Text', text: /feature\/x/ })).toBeUndefined()
     await ui.unmount()
   })
 
-  test('opens the second row on a branch without a PR or commits to push', async ($, on) => {
+  test('shows Open PR on a branch without a PR', async ($, on) => {
     const clock = world(on, QUIET)
     on('tool.register', () => ({ value: { tool: 'mcp__agents__show_draft', dispose: async () => undefined } }) as never)
     on('session.start', ($, e) => ({ cwd: e.cwd }))
@@ -253,25 +208,7 @@ describe('band', () => {
     await clock.settle()
 
     const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-    await ui.press({ key: 'branch' })
-    expect(await ui.find({ type: 'Text', text: 'no PR yet' })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: 'nothing to push' })).toBeDefined()
-    expect(await ui.find({ key: 'push' })).toBeUndefined()
-    await ui.unmount()
-  })
-
-  test('draws a lock icon beside the Push button on the desktop', async ($, on) => {
-    const clock = world(on, FEATURE)
-    on('tool.register', () => ({ value: { tool: 'mcp__agents__show_draft', dispose: async () => undefined } }) as never)
-    on('session.start', ($, e) => ({ cwd: e.cwd }))
-    await $.session.start({ cwd: '/repo', surface: 'desktop', isInteractive: true } as never)
-    await clock.settle()
-
-    const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-    await ui.press({ key: 'branch' })
-    expect((await ui.findAll({ type: 'Svg' })).map(({ props }) => props.alt)).toEqual(['Changed files', 'Push locked'])
-    expect(await ui.find({ type: 'Text', text: '•' })).toBeDefined()
-    expect((await ui.find({ key: 'push' }))?.props.label).toBe('2 to push')
+    expect(await ui.find({ key: 'open-pr' })).toBeDefined()
     await ui.unmount()
   })
 
@@ -326,14 +263,9 @@ describe('band', () => {
     await clock.settle()
 
     const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-    expect(await ui.find({ type: 'Text', text: 'feature/x' })).toBeDefined()
-
+    expect(await ui.find({ key: 'open-pr' })).toBeDefined()
     await bash($, 'git -C /work status')
-    expect(await ui.find({ type: 'Text', text: 'feature/x' })).toBeDefined()
-
     await bash($, 'cd /work && git commit -m "x"')
-    expect(await ui.find({ type: 'Text', text: 'feature/y' })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: 'work' })).toBeDefined()
 
     await ui.press({ key: 'deslop' })
     await ui.press({ key: 'humanizer' })
@@ -345,8 +277,8 @@ describe('band', () => {
     ])
 
     await bash($, 'git commit -m "y"')
-    expect(await ui.find({ type: 'Text', text: 'feature/x' })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: 'work' })).toBeUndefined()
+    await ui.press({ key: 'gate' })
+    expect(runs.at(-1)).toEqual({ command: 'agents:gate', args: '' })
     await ui.unmount()
   })
 
