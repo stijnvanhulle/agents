@@ -1,5 +1,9 @@
 # @stijnvanhulle/cursor-plugin
 
+## 2.18.2
+
+No changes in this release.
+
 ## 2.18.1
 
 ### Patch Changes

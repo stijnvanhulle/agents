@@ -1,5 +1,11 @@
 # @stijnvanhulle/claude-plugin
 
+## 2.18.2
+
+### Patch Changes
+
+- [#94](https://github.com/stijnvanhulle/agents/pull/94) [`6a2baeb`](https://github.com/stijnvanhulle/agents/commit/6a2baebe416140aaf9e3c6f4c39e127740dc971f) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - The agents band cuts a long folder or branch name with an ellipsis, so the buttons on the right stay visible.
+
 ## 2.18.1
 
 ### Patch Changes
