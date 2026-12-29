@@ -3,19 +3,18 @@ import type { EngineInterface, PromptSubmitInput, Register } from 'claude-code'
 
 import { gitCalls, pushTargets, trackerWrites } from './git'
 import type { GitCall, TrackerWrite, TrackerWrites } from './git'
-import type { Band, Decision, Draft, Git } from './types'
+import type { Draft, Guards } from './types'
 
-type PickerResult = { answers?: Record<string, unknown>; response?: string; followUp?: boolean; afkTimeoutMs?: number }
+type PickerResult = { answers?: Record<string, unknown>; afkTimeoutMs?: number }
 
 type GitCheck = { calls: Array<GitCall>; cwd: string; home: string; pushBranch: string | null }
 
 type McpWrite = { tool: string; operation: string; method: unknown }
 
 const PANE = 'agents-draft'
-const DECISIONS_PANE = 'agents-decisions'
 const DRAFT_TOOL = 'mcp__agents__show_draft'
-const EMPTY: Band = { git: null, hasRequest: false, draft: null, pushBranch: null, decisions: [], dir: null }
-const band = atom({ plugin: 'agents', key: 'band' } as const, EMPTY)
+const EMPTY: Guards = { draft: null, pushBranch: null, dir: null }
+const guards = atom({ plugin: 'agents', key: 'guards' } as const, EMPTY)
 
 // Jira, GitHub, and GitLab tools that write an issue or a comment on one.
 const TRACKER_TOOL =
@@ -82,23 +81,6 @@ function answersOf(result: PickerResult | undefined): Array<[string, string]> {
   )
 }
 
-// The questions a picker left unanswered. A typed reply or a request for another round answers them all, and a picker that resolved while the person was away answers none.
-function skippedOf({ questions, result }: { questions: Array<Decision>; result: PickerResult | undefined }): Array<Decision> {
-  if (result === undefined || Boolean(result.response) || result.followUp === true) {
-    return []
-  }
-
-  const answers = result.afkTimeoutMs === undefined ? (result.answers ?? {}) : {}
-
-  return questions
-    .filter(({ question }) => typeof answers[question] !== 'string' || answers[question] === '')
-    .map(({ question, header, options }) => ({
-      question,
-      header: header ?? '',
-      options: (options ?? []).map(({ label, description }) => (description ? { label, description } : { label })),
-    }))
-}
-
 function resetTurn(): void {
   Object.assign(turn, { createYeses: 0, creates: 0, postYeses: 0, posts: 0 })
 }
@@ -128,7 +110,7 @@ async function afterWrites($: EngineInterface, writes: Array<TrackerWrite>) {
 
   if (creates > 0) {
     // The draft was created, so the pane has nothing left to show.
-    await update($, band, b => ({ ...b, draft: null }))
+    await update($, guards, g => ({ ...g, draft: null }))
     await $.ui.close({ id: PANE }).catch(() => undefined)
   }
 }
@@ -161,43 +143,12 @@ async function defaultBranch($: EngineInterface, cwd: string) {
   return head?.trim().replace(/^origin\//, '') || 'main'
 }
 
-async function readGit($: EngineInterface, cwd: string): Promise<Git | null> {
-  const branch = await currentBranch($, cwd)
-  if (branch === undefined) {
-    return null
-  }
+// The branch a yes without a branch name is for: the one in the folder the agent last worked in, or the session folder's when git can't read that folder any more, such as a removed worktree.
+async function workBranch($: EngineInterface): Promise<string | null> {
+  const { dir = null } = await read($, guards)
+  const followed = dir ? await currentBranch($, dir) : undefined
 
-  return { branch, isProtected: isProtectedBranch({ branch, base: await defaultBranch($, cwd) }) }
-}
-
-// shortcut: a remote with "gitlab" in its address goes to glab, the rest to gh. Self-hosted GitLab under another name reads as no request.
-async function readHasRequest($: EngineInterface, cwd: string): Promise<boolean> {
-  const remote = (await run($, ['git', 'remote', 'get-url', 'origin'], cwd)) ?? ''
-  const argv = /gitlab/i.test(remote) ? ['glab', 'mr', 'view'] : ['gh', 'pr', 'view', '--json', 'number']
-
-  return (await run($, argv, cwd)) !== undefined
-}
-
-// The folder the band reads: where the agent last committed, pushed, or switched branches, or the session folder.
-async function bandDir($: EngineInterface): Promise<string> {
-  return (await read($, band)).dir ?? (await $.session.cwd())
-}
-
-async function refresh($: EngineInterface, withRequest: boolean) {
-  const before = await read($, band)
-  const cwd = before.dir ?? (await $.session.cwd())
-  const git = await readGit($, cwd)
-  // A followed folder that git can't read any more, such as a removed worktree, hands the band back to the session folder.
-  if (git === null && before.dir) {
-    await update($, band, b => ({ ...b, dir: null }))
-
-    return refresh($, true)
-  }
-
-  const isFeature = git !== null && !git.isProtected && git.branch !== ''
-  const isNewBranch = git?.branch !== before.git?.branch
-  const hasRequest = isFeature && (withRequest || isNewBranch ? await readHasRequest($, cwd) : before.hasRequest)
-  await update($, band, b => ({ ...b, git, hasRequest }))
+  return followed ?? (await currentBranch($, await $.session.cwd())) ?? null
 }
 
 function resolveDir({ dir, cwd, home }: { dir: string | undefined; cwd: string; home: string }): string {
@@ -251,20 +202,14 @@ function workDirOf({ calls, cwd, home }: Omit<GitCheck, 'pushBranch'>): string |
   return dirs.at(-1)
 }
 
-// Points the band at the folder the agent works in, or back at the session folder when it is that one.
+// Remembers the folder the agent works in, or null when it is the session folder.
 async function follow($: EngineInterface, dir: string | undefined) {
   if (dir === undefined) {
     return
   }
 
-  const cwd = await $.session.cwd()
-  const next = dir === cwd ? null : dir
-  if ((await read($, band)).dir === next) {
-    return
-  }
-
-  await update($, band, b => ({ ...b, dir: next }))
-  await refresh($, true)
+  const next = dir === (await $.session.cwd()) ? null : dir
+  await update($, guards, g => ({ ...g, dir: next }))
 }
 
 // Why a shell line's commits or pushes are held, or undefined to let it run. A branch an earlier call in the line moves to counts for the calls after it.
@@ -325,7 +270,7 @@ function toDraft(input: Record<string, unknown>): Draft {
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
-    await update($, band, b => ({ ...b, pushBranch: null, dir: null }))
+    await update($, guards, g => ({ ...g, pushBranch: null, dir: null }))
     await $.tool
       .register({
         name: 'show_draft',
@@ -349,11 +294,7 @@ export const register: Register = on => {
           required: ['where', 'title', 'body'],
         },
       })
-      .catch(() => $.ui.status('agents band: the Draft tool did not register'))
-    void refresh($, true).catch(() => undefined)
-    $.clock.every(60_000, () => {
-      void refresh($, false).catch(() => undefined)
-    })
+      .catch(() => $.ui.status('agents: the Draft tool did not register'))
 
     return next(e)
   })
@@ -361,8 +302,8 @@ export const register: Register = on => {
   on('prompt.submit', async ($, e, next) => {
     if (isPerson(e)) {
       resetTurn()
-      const pushBranch = isPushYes(e.text) ? (branchIn(e.text) ?? (await currentBranch($, await bandDir($))) ?? null) : null
-      await update($, band, b => ({ ...b, pushBranch }))
+      const pushBranch = isPushYes(e.text) ? (branchIn(e.text) ?? (await workBranch($))) : null
+      await update($, guards, g => ({ ...g, pushBranch }))
     }
 
     return next(e)
@@ -372,8 +313,7 @@ export const register: Register = on => {
     // A yes lasts one turn: the next turn, even one a notification or a schedule starts, asks again.
     if (e.agentId === undefined) {
       resetTurn()
-      await update($, band, b => ({ ...b, pushBranch: null }))
-      void refresh($, true).catch(() => undefined)
+      await update($, guards, g => ({ ...g, pushBranch: null }))
     }
 
     return next(e)
@@ -381,8 +321,7 @@ export const register: Register = on => {
 
   on('tool.call', { tool: 'AskUserQuestion' }, async ($, e, next) => {
     const ran = await next(e)
-    const result = pickerResultOf(ran)
-    const answers = answersOf(result)
+    const answers = answersOf(pickerResultOf(ran))
     // Only the issue skill's own answers count, not "Create the branch".
     turn.createYeses += answers.filter(([, label]) => /^create it\b/i.test(label)).length
     turn.postYeses += answers.filter(([, label]) => /^post it\b/i.test(label)).length
@@ -390,14 +329,9 @@ export const register: Register = on => {
     const push = answers.find(([, label]) => /^push\b/i.test(label))
     if (push) {
       const [question, label] = push
-      const pushBranch = branchIn(`${label} ${question}`) ?? (await currentBranch($, await bandDir($))) ?? null
-      await update($, band, b => ({ ...b, pushBranch }))
+      const pushBranch = branchIn(`${label} ${question}`) ?? (await workBranch($))
+      await update($, guards, g => ({ ...g, pushBranch }))
     }
-
-    // A question asked again replaces its open decision: gone when answered, back when skipped again.
-    const asked = new Set(e.questions.map(({ question }) => question))
-    const skipped = skippedOf({ questions: e.questions, result })
-    await update($, band, b => ({ ...b, decisions: [...(b.decisions ?? []).filter(({ question }) => !asked.has(question)), ...skipped] }))
 
     return ran
   }).catch(($, e, next) => next(e))
@@ -405,7 +339,7 @@ export const register: Register = on => {
   on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
     const cwd = await $.session.cwd()
     const home = (await $.env.get('HOME')) ?? ''
-    const { pushBranch = null } = await read($, band)
+    const { pushBranch = null } = await read($, guards)
     const calls = gitCalls(e.command)
 
     const denied = await gitDenial($, { calls, cwd, home, pushBranch })
@@ -437,7 +371,7 @@ export const register: Register = on => {
     }
 
     // A failed guard holds only the commands it guards.
-    return /\b(push|commit|merge|cherry-pick|revert|issue)\b/.test(e.command) ? { deny: 'agents: the band guard failed, so the command is held.' } : next(e)
+    return /\b(push|commit|merge|cherry-pick|revert|issue)\b/.test(e.command) ? { deny: 'agents: the guard failed, so the command is held.' } : next(e)
   })
 
   on('tool.call', { tool: [TRACKER_TOOL, EXECUTE_TOOL] }, async ($, e, next) => {
@@ -465,34 +399,34 @@ export const register: Register = on => {
     }
 
     return ran
-  }).catch(($, e, next) => (next.called ? next(e) : { deny: 'agents: the band guard failed, so the issue write is held.' }))
+  }).catch(($, e, next) => (next.called ? next(e) : { deny: 'agents: the guard failed, so the issue write is held.' }))
 
   on('tool.call', { tool: PUSH_TOOL }, async ($, e, next) => {
     const { branch } = e as unknown as { branch?: string }
-    const { pushBranch = null } = await read($, band)
+    const { pushBranch = null } = await read($, guards)
     // Without a branch, GitHub writes to the default branch.
     if (branch === undefined || branch === '' || isProtectedBranch({ branch, base: '' })) {
       return { deny: PUSH_MAIN_HELD }
     }
 
     return branch === pushBranch ? next(e) : { deny: PUSH_HELD }
-  }).catch(($, e, next) => (next.called ? next(e) : { deny: 'agents: the band guard failed, so the push is held.' }))
+  }).catch(($, e, next) => (next.called ? next(e) : { deny: 'agents: the guard failed, so the push is held.' }))
 
   on('tool.call', { tool: DRAFT_TOOL }, async ($, e) => {
     const draft = toDraft(e as unknown as Record<string, unknown>)
-    await update($, band, b => ({ ...b, draft }))
+    await update($, guards, g => ({ ...g, draft }))
     const opened = await $.ui.open({ id: PANE, title: 'Draft' }).catch(() => undefined)
 
     return {
       result: opened?.isPlaced
         ? 'Shown in the Draft pane. Ask with the picker next.'
-        : 'Saved. The Draft button on the band opens it. Ask with the picker next.',
+        : 'The Draft pane did not open. Show the draft in the chat, then ask with the picker.',
     }
   }).catch(() => ({ result: 'The Draft pane failed. Show the draft in the chat, then ask with the picker.' }))
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Button, Markdown, Text } = $.ui.resolve(e)
-    const { draft } = await read($, band)
+    const { draft } = await read($, guards)
 
     if (draft === null) {
       return <Text dimColor>No draft yet. The issue skill shows one here before it asks.</Text>
@@ -513,88 +447,4 @@ export const register: Register = on => {
       </Box>
     )
   })
-
-  on('ui.render', { component: 'Pane', requestId: DECISIONS_PANE }, async ($, e) => {
-    const { Box, Button, Text } = $.ui.resolve(e)
-    const decisions = (await read($, band)).decisions ?? []
-
-    if (decisions.length === 0) {
-      return <Text dimColor>No open decisions. A picker question you skip shows up here.</Text>
-    }
-
-    return (
-      <Box flexDirection="column" gap={1}>
-        {decisions.map(({ question, header, options }) => (
-          <Box key={question} flexDirection="column">
-            {header !== '' && <Text dimColor>{header}</Text>}
-            <Text bold>{question}</Text>
-            {options.map(({ label, description }) => (
-              <Box key={label} flexDirection="row" gap={1}>
-                <Text>· {label}</Text>
-                {description && <Text dimColor>{description}</Text>}
-              </Box>
-            ))}
-            <Box flexDirection="row" gap={1}>
-              {/* Framed as the plugin's message, not the person's, so its text is never read as a yes. */}
-              <Button
-                key={`ask:${question}`}
-                label="Ask again"
-                onPress={() => $.prompt.submit({ text: `Ask me again with the picker: "${question}"` })}
-              />
-              <Button
-                key={`drop:${question}`}
-                label="Drop"
-                onPress={() => update($, band, b => ({ ...b, decisions: (b.decisions ?? []).filter(open => open.question !== question) }))}
-              />
-            </Box>
-          </Box>
-        ))}
-        <Button key="close" label="Close" role="dismiss" onPress={() => $.ui.close({ id: DECISIONS_PANE })} />
-      </Box>
-    )
-  })
-
-  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    if (e.props.hasSurvey) {
-      return next(e)
-    }
-
-    // Other mods share this slot: theirs draw below ours. next(e) rejects only when nothing answers beneath.
-    const below = await next(e).catch(() => undefined)
-    const { git, hasRequest, draft, decisions = [], dir = null } = await read($, band)
-    const { Box, Button, Text } = $.ui.resolve(e)
-    const isFeature = git !== null && !git.isProtected && git.branch !== ''
-    // Outside the session folder, the skills run in the folder the band follows.
-    const where = dir ? `in ${dir}` : ''
-
-    // One row of skill buttons, with Decisions and Draft only while they have something to show.
-    const mine = (
-      <Box flexDirection="row" alignItems="center" gap="xs" width={e.props.bodyColumns}>
-        <Box flexGrow={1} />
-        {decisions.length > 0 && (
-          <Button key="decisions" plain onPress={() => $.ui.open({ id: DECISIONS_PANE, title: 'Decisions' })}>
-            <Text color="warning">
-              {decisions.length} {decisions.length === 1 ? 'decision' : 'decisions'}
-            </Text>
-          </Button>
-        )}
-        {git && <Button key="deslop" plain label="Deslop" onPress={() => $.command.run({ command: 'agents:deslop', args: where })} />}
-        {git && <Button key="humanizer" plain label="Humanizer" onPress={() => $.command.run({ command: 'agents:humanizer', args: where })} />}
-        {git && <Button key="gate" plain label="Gate" onPress={() => $.command.run({ command: 'agents:gate', args: where })} />}
-        {isFeature && !hasRequest && (
-          <Button key="open-pr" plain label="Open PR" onPress={() => $.command.run({ command: 'agents:create-pr', args: where })} />
-        )}
-        {draft && <Button key="draft" plain label="Draft" onPress={() => $.ui.open({ id: PANE, title: 'Draft' })} />}
-      </Box>
-    )
-
-    return below ? (
-      <Box flexDirection="column">
-        {mine}
-        {below}
-      </Box>
-    ) : (
-      mine
-    )
-  }).catch(($, e, next) => next(e))
 }

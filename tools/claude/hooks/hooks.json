@@ -1,5 +1,5 @@
 {
-  "description": "Loads the always-on convention rules at session start (uses cat, so Windows needs Git Bash), and draws the agents band above the prompt.",
+  "description": "Loads the always-on convention rules at session start (uses cat, so Windows needs Git Bash), and loads the guards on push, commit, and issue writes.",
   "hooks": {
     "SessionStart": [
       {
@@ -14,6 +14,6 @@
     ]
   },
   "modules": [
-    "./band/register.tsx"
+    "./guards/register.tsx"
   ]
 }
