@@ -18,5 +18,5 @@
     "skills",
     "conventions"
   ],
-  "types": "./hooks/band/types.d.ts"
+  "types": "./hooks/guards/types.d.ts"
 }

@@ -1,14 +1,8 @@
 import type { On } from 'claude-code'
-import { describe, expect, mock, test } from 'claude-code/testing'
+import { describe, expect, test } from 'claude-code/testing'
 import type { Engine } from 'claude-code/testing'
 
-import { gitCalls, pushTargets, trackerWrites } from '../hooks/band/git'
-
-const BAND = {
-  plugin: 'agents',
-  component: 'AbovePrompt',
-  props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 12, bodyColumns: 100, scroll: { offset: 0, bodyRows: 12 }, view: {} },
-} as const
+import { gitCalls, pushTargets, trackerWrites } from '../hooks/guards/git'
 
 const PANE = {
   plugin: 'agents',
@@ -17,30 +11,15 @@ const PANE = {
   props: { title: 'Draft', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 20 }, view: {} },
 } as const
 
-const PR = { number: 65 }
-
-// What git and gh answer in a repo on feature/x with one changed and one new file.
+// What git answers in a repo on feature/x.
 const FEATURE: Record<string, string> = {
-  'git status --porcelain=v2 --branch':
-    '# branch.oid abc\n# branch.head feature/x\n# branch.upstream origin/feature/x\n# branch.ab +2 -0\n1 .M N... 100644 100644 100644 a b src/a.ts\n? new.ts\n',
   'git symbolic-ref --short refs/remotes/origin/HEAD': 'origin/main\n',
-  'git diff --shortstat HEAD': ' 1 file changed, 10 insertions(+), 2 deletions(-)\n',
-  'git rev-list --count origin/main..HEAD': '2\n',
   'git branch --show-current': 'feature/x\n',
-  'git remote get-url origin': 'git@github.com:o/r.git\n',
-  'gh pr view --json number': JSON.stringify(PR),
 }
 const MAIN = { ...FEATURE, 'git branch --show-current': 'main\n' }
-// A feature branch level with the remote and without a pull request.
-const QUIET: Record<string, string> = {
-  ...Object.fromEntries(Object.entries(FEATURE).filter(([command]) => !command.startsWith('gh pr view'))),
-  'git status --porcelain=v2 --branch': '# branch.oid abc\n# branch.head feature/x\n# branch.upstream origin/feature/x\n# branch.ab +0 -0\n',
-  'git rev-list --count origin/main..HEAD': '0\n',
-}
 
 // `byDir` answers for git in another folder, such as a second worktree.
 function world(on: On, answers: Record<string, string>, byDir: Record<string, Record<string, string>> = {}) {
-  const clock = mock.clock(on)
   on('session.cwd', () => ({ value: '/repo' }))
   on('env.get', () => ({ value: '/home/u' }))
   on('ui.toast', () => ({ value: undefined }))
@@ -50,8 +29,6 @@ function world(on: On, answers: Record<string, string>, byDir: Record<string, Re
     return { value: stdout === undefined ? { exitCode: 1, stdout: '', stderr: '' } : { exitCode: 0, stdout, stderr: '' } } as never
   })
   on('tool.call', { tool: 'Bash' }, () => ({ result: { stdout: '', stderr: '', interrupted: false }, text: '' }) as never)
-
-  return clock
 }
 
 function answer(on: On, label: string) {
@@ -130,6 +107,27 @@ describe('push guard', () => {
     await $.prompt.submit({ text: 'ok, push it', origin: { kind: 'composer' } } as never)
     expect((await bash($, 'git push')).deny).toBeUndefined()
   })
+
+  test('follows a new worktree, and names its branch in a push yes', async ($, on) => {
+    world(on, FEATURE, { '/home/u/wt': { ...FEATURE, 'git branch --show-current': 'feature/wt\n' } })
+    answer(on, 'Push and open the PR (Recommended)')
+
+    await bash($, 'git worktree add --no-track -b feature/wt ~/wt origin/main')
+    await ask($)
+
+    expect((await bash($, 'git -C ~/wt push -u origin HEAD')).deny).toBeUndefined()
+    expect((await bash($, 'git push -u origin HEAD')).deny).toContain('push held')
+  })
+
+  test('falls back to the session folder when git can\'t read the followed worktree', async ($, on) => {
+    world(on, FEATURE, { '/home/u/wt': {} })
+    answer(on, 'Push and open the PR (Recommended)')
+
+    await bash($, 'git worktree add --no-track -b feature/wt ~/wt origin/main')
+    await ask($)
+
+    expect((await bash($, 'git push -u origin HEAD')).deny).toBeUndefined()
+  })
 })
 
 describe('main guard', () => {
@@ -183,116 +181,7 @@ describe('tracker guard', () => {
   })
 })
 
-describe('band', () => {
-  test('shows one row of skill buttons, and hides Open PR once the branch has a PR', async ($, on) => {
-    const clock = world(on, FEATURE)
-    on('tool.register', () => ({ value: { tool: 'mcp__agents__show_draft', dispose: async () => undefined } }) as never)
-    on('session.start', ($, e) => ({ cwd: e.cwd }))
-    await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true } as never)
-    await clock.settle()
-
-    const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-    expect(await ui.find({ key: 'deslop' })).toBeDefined()
-    expect(await ui.find({ key: 'humanizer' })).toBeDefined()
-    expect(await ui.find({ key: 'gate' })).toBeDefined()
-    expect(await ui.find({ key: 'open-pr' })).toBeUndefined()
-    expect(await ui.find({ type: 'Text', text: /feature\/x/ })).toBeUndefined()
-    await ui.unmount()
-  })
-
-  test('shows Open PR on a branch without a PR', async ($, on) => {
-    const clock = world(on, QUIET)
-    on('tool.register', () => ({ value: { tool: 'mcp__agents__show_draft', dispose: async () => undefined } }) as never)
-    on('session.start', ($, e) => ({ cwd: e.cwd }))
-    await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true } as never)
-    await clock.settle()
-
-    const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-    expect(await ui.find({ key: 'open-pr' })).toBeDefined()
-    await ui.unmount()
-  })
-
-  test('shows a skipped picker question as a decision until it is dropped or answered', async ($, on) => {
-    world(on, FEATURE)
-    // The mock picker answers every question but the ones in `skip`.
-    const skip = new Set(['Lock style?', 'Push now?'])
-    on('tool.call', { tool: 'AskUserQuestion' }, ($, e: { questions: Array<{ question: string }> }) => {
-      const answered = e.questions.filter(({ question }) => !skip.has(question))
-
-      return { result: { answers: Object.fromEntries(answered.map(({ question }) => [question, 'Yes'])) }, text: '' } as never
-    })
-    const pick = (question: string) => ({ question, header: 'Pick', multiSelect: false, options: [{ label: 'Yes', description: 'Do it' }, { label: 'No' }] })
-    const askAbout = (...questions: string[]) => $.tool.call({ tool: 'AskUserQuestion', questions: questions.map(pick) } as never)
-
-    await askAbout('Which one?', 'Lock style?', 'Push now?')
-    const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-    expect((await ui.find({ type: 'Text', text: '2 decisions' }))?.props.color).toBe('warning')
-
-    const pane = await $.ui.mount({ ...PANE, requestId: 'agents-decisions', surface: 'desktop' })
-    expect(await pane.find({ type: 'Text', text: 'Which one?' })).toBeUndefined()
-    expect(await pane.find({ type: 'Text', text: 'Lock style?' })).toBeDefined()
-    expect(await pane.find({ type: 'Text', text: 'Do it' })).toBeDefined()
-    await pane.press({ key: 'drop:Lock style?' })
-    expect(await ui.find({ type: 'Text', text: '1 decision' })).toBeDefined()
-
-    skip.clear()
-    await askAbout('Push now?')
-    expect(await ui.find({ key: 'decisions' })).toBeUndefined()
-    await pane.unmount()
-    await ui.unmount()
-  })
-
-  test('follows the worktree the agent commits in, and runs Deslop, Humanizer, and Open PR there', async ($, on) => {
-    // In /work, git answers for feature/y with one commit to push and no pull request.
-    const work: Record<string, string> = {
-      ...QUIET,
-      'git status --porcelain=v2 --branch': '# branch.oid def\n# branch.head feature/y\n# branch.ab +0 -0\n',
-      'git rev-list --count origin/main..HEAD': '1\n',
-      'git branch --show-current': 'feature/y\n',
-    }
-    const clock = world(on, QUIET, { '/work': work })
-    const runs: Array<{ command: string; args: string }> = []
-    on('command.run', ($, e: { command: string; args: string }) => {
-      runs.push({ command: e.command, args: e.args })
-
-      return { value: undefined } as never
-    })
-    on('tool.register', () => ({ value: { tool: 'mcp__agents__show_draft', dispose: async () => undefined } }) as never)
-    on('session.start', ($, e) => ({ cwd: e.cwd }))
-    await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true } as never)
-    await clock.settle()
-
-    const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-    expect(await ui.find({ key: 'open-pr' })).toBeDefined()
-    await bash($, 'git -C /work status')
-    await bash($, 'cd /work && git commit -m "x"')
-
-    await ui.press({ key: 'deslop' })
-    await ui.press({ key: 'humanizer' })
-    await ui.press({ key: 'open-pr' })
-    expect(runs).toEqual([
-      { command: 'agents:deslop', args: 'in /work' },
-      { command: 'agents:humanizer', args: 'in /work' },
-      { command: 'agents:create-pr', args: 'in /work' },
-    ])
-
-    await bash($, 'git commit -m "y"')
-    await ui.press({ key: 'gate' })
-    expect(runs.at(-1)).toEqual({ command: 'agents:gate', args: '' })
-    await ui.unmount()
-  })
-
-  test('follows a new worktree, and names its branch in a push yes', async ($, on) => {
-    world(on, FEATURE, { '/home/u/wt': { ...FEATURE, 'git branch --show-current': 'feature/wt\n' } })
-    answer(on, 'Push and open the PR (Recommended)')
-
-    await bash($, 'git worktree add --no-track -b feature/wt ~/wt origin/main')
-    await ask($)
-
-    expect((await bash($, 'git -C ~/wt push -u origin HEAD')).deny).toBeUndefined()
-    expect((await bash($, 'git push -u origin HEAD')).deny).toContain('push held')
-  })
-
+describe('draft pane', () => {
   test('fills the Draft pane from the show_draft tool', async ($, on) => {
     world(on, FEATURE)
     on('ui.open', () => ({ value: { isPlaced: true } }))

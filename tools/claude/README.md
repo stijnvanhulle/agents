@@ -23,26 +23,15 @@ only for the current checkout.
   `conventions` skill loads the file-scoped ones
 - `gate` subagent
 - `house` output style
-- The agents band above the prompt, with a Draft pane and guards on push, commit, and issue
-  writes
+- Guards on push, commit, and issue writes, with a Draft pane for issue drafts
 
-## Band
+## Guards
 
-One row of buttons above the prompt, drawn by `hooks/band/register.tsx`. Each button runs a
-skill. The band reads git after each turn and every minute, only to know which buttons to show.
-The band and its guards load with the plugin and have no switch of their own.
+The guards load with the plugin from `hooks/guards/register.tsx` and have no switch of their
+own. They draw nothing above the prompt.
 
-| Button | What it does |
-| --- | --- |
-| `Deslop`, `Humanizer`, `Gate` | Runs that skill. Shown in any git folder |
-| `Open PR` | Runs `create-pr`. Shown on a feature branch without a PR or MR |
-| `Draft` | Opens the issue draft. Shown once a draft exists |
-| Decisions | Opens the picker questions you skipped, such as `2 decisions`. Each one has `Ask again` and `Drop` |
-
-When the agent works in another folder, such as a worktree, the buttons run their skill there.
-
-The `Draft` button opens a pane with the issue draft. The model fills it with the `show_draft`
-tool right before it asks, so you read the whole draft while the picker is open.
+The model fills the Draft pane with the `show_draft` tool right before it asks to create an
+issue, so you read the whole draft while the picker is open.
 
 The guards deny the tool call and say why. A yes lasts until the turn ends.
 
