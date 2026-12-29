@@ -1,5 +1,11 @@
 # @stijnvanhulle/claude-plugin
 
+## 2.20.0
+
+### Minor Changes
+
+- [#99](https://github.com/stijnvanhulle/agents/pull/99) [`d564b1c`](https://github.com/stijnvanhulle/agents/commit/d564b1c9c8bfeaf4212792f663a0f181ae0cca8b) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - The agents band is gone: no row of `Deslop`, `Humanizer`, `Gate`, and `Open PR` buttons above the prompt, and no Decisions pane for skipped picker questions. Run a skill with its slash entry, such as `/agents:gate`. The push, commit, and issue guards and the Draft pane stay.
+
 ## 2.19.0
 
 ### Minor Changes
