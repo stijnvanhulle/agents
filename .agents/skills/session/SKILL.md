@@ -46,7 +46,7 @@ Task: <one sentence, then the user's request word for word when there is one>
 
 Where: <the checkout, the files or folders, and the branch name from the `branch` skill>
 
-Leave alone: <the files, branches, and actions that are off limits, such as a push>
+Leave alone: <the files, branches, and actions that are off limits, such as opening a PR>
 
 Done: <the result, the checks that pass, and where to stop>
 
@@ -64,10 +64,10 @@ Report: <the commit or PR link first, then what was not verified>
 - Send a follow-up to the session that has the context, not to a new one. In Claude Desktop that
   is `SendMessage` with the session id.
 - Wait for the report. Never poll for it and never predict it.
-- A branch from a session stays local. Use the `ask` skill before a push, one question per
-  branch.
+- A session pushes its branch and opens no PR or MR. Use the `ask` skill before opening one, one
+  question per branch.
 
 ## Output
 
 One row per session: its title, its branch, its state (running, done, or blocked), and the PR link
-or "not pushed". Link each session where the client can open it.
+or "no PR". Link each session where the client can open it.

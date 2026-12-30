@@ -51,12 +51,12 @@ Hand each confirmed issue to its own session with the `session` skill, in parall
 depends on another: a grouped session in Claude Desktop, or a worktree-isolated subagent in
 Claude Code and Cursor. Elsewhere, work through the worktrees yourself, one issue at a time. Either
 way, work each issue from its issue data, branch, and worktree, following the `create-pr` skill
-with checks and a changeset, and stop before the push. When all finish, ask with the `ask` skill
-which branches to push, one question per branch, and push only those.
+with checks, a changeset, and the push, and stop before the request. When all finish, ask with the
+`ask` skill which branches get a PR or MR, one question per branch, and open only those.
 
 ## Output
 
 A table with one row per issue: ID, title, verdict (implement, skip, needs detail), and reason.
-After implementation, add the PR link or "not pushed" to each row. When nothing is implemented,
+After implementation, add the PR link or "no PR" to each row. When nothing is implemented,
 the table is the deliverable, plus one line answering what was asked, such as which issues to
 pick up this week.

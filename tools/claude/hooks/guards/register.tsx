@@ -7,13 +7,13 @@ import type { Draft, Guards } from './types'
 
 type PickerResult = { answers?: Record<string, unknown>; afkTimeoutMs?: number }
 
-type GitCheck = { calls: Array<GitCall>; cwd: string; home: string; pushBranch: string | null }
+type GitCheck = { calls: Array<GitCall>; cwd: string; home: string }
 
 type McpWrite = { tool: string; operation: string; method: unknown }
 
 const PANE = 'agents-draft'
 const DRAFT_TOOL = 'mcp__agents__show_draft'
-const EMPTY: Guards = { draft: null, pushBranch: null, dir: null }
+const EMPTY: Guards = { draft: null }
 const guards = atom({ plugin: 'agents', key: 'guards' } as const, EMPTY)
 
 // Jira, GitHub, and GitLab tools that write an issue or a comment on one.
@@ -21,27 +21,31 @@ const TRACKER_TOOL =
   /^mcp__.+__(createJiraIssue|editJiraIssue|addCommentToJiraIssue|addOrEditJiraIssueComment|transitionJiraIssue|issue_write|create_issue|update_issue|add_issue_comment|create_issue_note)$/
 // The Atlassian connector's generic write tools, which run any operation by name.
 const EXECUTE_TOOL = /^mcp__.+__(executeWrite|executeDestructive)$/
+// GitHub and GitLab tools that open a pull request or merge request.
+const OPEN_TOOL = /^mcp__.+__(create_pull_request|create_merge_request)$/
 // GitHub and GitLab tools that write commits to a remote branch without git.
 const PUSH_TOOL = /^mcp__.+__(push_files|create_or_update_file|delete_file)$/
 // Commands that write a commit on the current branch.
 const COMMITTING = new Set(['commit', 'merge', 'cherry-pick', 'revert', 'am'])
 const BRANCH_FLAGS = new Set(['-c', '-C', '-b', '-B', '--create', '--force-create'])
-// `git worktree add` options that take the next word as their value.
-const WORKTREE_VALUE_OPTIONS = new Set(['-b', '-B', '--reason'])
-// Words before "push" that make a message a no.
-const NOT_PUSH = /\b(?:don't|do not|never|no|not|wait)\b[^.?!]{0,20}\bpush/i
+// A yes to one open, as a picker answer or a typed instruction: "Open the PR", "ok, create a draft MR", or "Push and open the PR".
+const OPEN_YES =
+  /^(?:(?:ok|okay|yes|yep|sure|go ahead|please)[,.!]?\s+)*(?:(?:commit|stage|push)\b.*?\band\s+)?(?:open|create)\s+(?:\w+\s+){0,2}(?:pr|mr|pull request|merge request)\b/i
+// Words before "open" or "create" that make a message a no.
+const NOT_OPEN = /\b(?:don't|do not|never|no|not|wait)\b[^.?!]{0,20}\b(?:open|create)\b/i
 
 const CREATE_HELD = 'agents: issue create held. Show the draft and ask with the `ask` skill first. Each `Create it` answer opens one create.'
 const WRITE_HELD = 'agents: issue change held. Ask with the `ask` skill first. Each `Post it` answer opens one comment or edit.'
 const DESTROY_HELD = 'agents: issue deletes and transfers are always held. Ask the person to do it themselves.'
-const LOOP_HELD = 'agents: issue writes inside a loop or xargs are held. Run one write per command.'
+const OPEN_HELD =
+  'agents: PR or MR open held. Ask with the `ask` skill and name the branch first. Each answer that starts with "Open", or the person typing "open the PR", opens one in this turn.'
+const LOOP_HELD = 'agents: issue writes and PR or MR opens inside a loop or xargs are held. Run one per command.'
 const OPERATION_HELD = 'agents: an Atlassian write without an operation name is held.'
-const PUSH_HELD =
-  'agents: push held. Ask with the `ask` skill and name the branch. An answer that starts with "Push", or the person typing "push it" opens it for that branch in this turn.'
-const PUSH_MAIN_HELD = 'agents: pushes to the default branch, main, or master are blocked, even with a yes. Push a feature branch.'
+const PUSH_MAIN_HELD = 'agents: pushes to the default branch, main, or master are blocked. Push a feature branch.'
 
-// Issue yeses and the writes they allowed in this turn. A reload sets them to zero, so it can only hold more writes, never fewer.
-const turn = { createYeses: 0, creates: 0, postYeses: 0, posts: 0 }
+// The yeses and the writes they allowed in this turn. A reload sets them to zero, so it can only hold more writes, never fewer.
+const NO_YESES = { createYeses: 0, creates: 0, postYeses: 0, posts: 0, openYeses: 0, opens: 0 }
+const turn = { ...NO_YESES }
 
 function isProtectedBranch({ branch, base }: { branch: string; base: string }): boolean {
   return branch === base || branch === 'main' || branch === 'master'
@@ -52,40 +56,36 @@ function isPerson(e: PromptSubmitInput): boolean {
   return e.isMeta !== true && (e.origin.kind === 'composer' || e.origin.kind === 'bridge')
 }
 
-// shortcut: a regex reading of an instruction such as "push it", "ok, push", or "commit and push". A question or "don't push" is no yes. The picker is the main road.
-function isPushYes(text: string): boolean {
+// shortcut: a regex reading of a typed instruction. A question or "don't open the PR" is no yes. The picker is the main road.
+function isOpenYes(text: string): boolean {
   const plain = text.replace(/[‘’]/g, "'").trim()
   const first = plain.split(/(?<=[.!?])\s/)[0] ?? ''
-  const isInstruction = /^(?:(?:ok|okay|yes|yep|sure|go ahead|please)[,.!]?\s+)*(?:(?:commit|stage)\s+and\s+)?push\b/i.test(first)
 
-  return isInstruction && !first.endsWith('?') && !NOT_PUSH.test(plain)
-}
-
-// The branch a yes names: a code span, or a word with a slash such as feature/x.
-function branchIn(text: string): string | undefined {
-  return /`([^`\s]+)`/.exec(text)?.[1] ?? /(?:^|\s)([A-Za-z][\w.-]*\/[\w./-]*[\w-])/.exec(text)?.[1]
+  return OPEN_YES.test(first) && !first.endsWith('?') && !NOT_OPEN.test(plain)
 }
 
 function pickerResultOf(ran: unknown): PickerResult | undefined {
   return (ran as { result?: PickerResult }).result
 }
 
-// The picker's answers as question and label pairs, multi-select ones split at commas. A picker that resolved while the person was away answers nothing.
-function answersOf(result: PickerResult | undefined): Array<[string, string]> {
+// The labels the person picked, multi-select ones split at commas. A picker that resolved while the person was away answers nothing.
+function answersOf(result: PickerResult | undefined): Array<string> {
   if (result === undefined || result.afkTimeoutMs !== undefined) {
     return []
   }
 
-  return Object.entries(result.answers ?? {}).flatMap(([question, answer]) =>
-    typeof answer === 'string' ? answer.split(/,\s*/).map((label): [string, string] => [question, label]) : [],
-  )
+  return Object.values(result.answers ?? {}).flatMap(answer => (typeof answer === 'string' ? answer.split(/,\s*/) : []))
 }
 
 function resetTurn(): void {
-  Object.assign(turn, { createYeses: 0, creates: 0, postYeses: 0, posts: 0 })
+  Object.assign(turn, NO_YESES)
 }
 
-// Why a line's issue writes are held: each `Create it` opens one create and each `Post it` one comment or edit.
+function count({ writes, kind }: { writes: Array<TrackerWrite>; kind: TrackerWrite }): number {
+  return writes.filter(write => write === kind).length
+}
+
+// Why a line's writes are held: each `Open` answer opens one PR or MR, each `Create it` one issue, and each `Post it` one comment or edit.
 function heldWrites({ writes, isLooped }: TrackerWrites): string | undefined {
   if (writes.includes('destroy')) {
     return DESTROY_HELD
@@ -93,20 +93,28 @@ function heldWrites({ writes, isLooped }: TrackerWrites): string | undefined {
   if (isLooped) {
     return LOOP_HELD
   }
-
-  const creates = writes.filter(write => write === 'create').length
-  const posts = writes.filter(write => write === 'write').length
-  if (turn.creates + creates > turn.createYeses) {
+  if (turn.opens + count({ writes, kind: 'open' }) > turn.openYeses) {
+    return OPEN_HELD
+  }
+  if (turn.creates + count({ writes, kind: 'create' }) > turn.createYeses) {
     return CREATE_HELD
   }
 
-  return turn.posts + posts > turn.postYeses ? WRITE_HELD : undefined
+  return turn.posts + count({ writes, kind: 'write' }) > turn.postYeses ? WRITE_HELD : undefined
+}
+
+// Denies a held write, and says so in a toast.
+function hold($: EngineInterface, held: string) {
+  $.ui.toast(held === OPEN_HELD ? 'PR or MR open blocked. Say yes first.' : 'Issue write blocked. Confirm the draft first.')
+
+  return { deny: held }
 }
 
 async function afterWrites($: EngineInterface, writes: Array<TrackerWrite>) {
-  const creates = writes.filter(write => write === 'create').length
+  const creates = count({ writes, kind: 'create' })
   turn.creates += creates
-  turn.posts += writes.filter(write => write === 'write').length
+  turn.posts += count({ writes, kind: 'write' })
+  turn.opens += count({ writes, kind: 'open' })
 
   if (creates > 0) {
     // The draft was created, so the pane has nothing left to show.
@@ -116,6 +124,9 @@ async function afterWrites($: EngineInterface, writes: Array<TrackerWrite>) {
 }
 
 function mcpWrite({ tool, operation, method }: McpWrite): TrackerWrite {
+  if (OPEN_TOOL.test(tool)) {
+    return 'open'
+  }
   if (/__executeDestructive$/.test(tool) || /^(?:delete|transfer)/i.test(operation)) {
     return 'destroy'
   }
@@ -141,14 +152,6 @@ async function defaultBranch($: EngineInterface, cwd: string) {
   const head = await run($, ['git', 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD'], cwd)
 
   return head?.trim().replace(/^origin\//, '') || 'main'
-}
-
-// The branch a yes without a branch name is for: the one in the folder the agent last worked in, or the session folder's when git can't read that folder any more, such as a removed worktree.
-async function workBranch($: EngineInterface): Promise<string | null> {
-  const { dir = null } = await read($, guards)
-  const followed = dir ? await currentBranch($, dir) : undefined
-
-  return followed ?? (await currentBranch($, await $.session.cwd())) ?? null
 }
 
 function resolveDir({ dir, cwd, home }: { dir: string | undefined; cwd: string; home: string }): string {
@@ -179,41 +182,8 @@ function movedTo({ sub, args }: GitCall): string | null | undefined {
   return sub === 'switch' && name !== undefined ? name : null
 }
 
-// The folder a `git worktree add` call creates, from the words after `add`.
-function worktreePath(args: Array<string>): string | undefined {
-  return args.find((arg, index) => !arg.startsWith('-') && !WORKTREE_VALUE_OPTIONS.has(args[index - 1] ?? ''))
-}
-
-// The folder a shell line leaves the agent working in: where its last commit, push, rebase, or branch switch ran, or the folder its last `git worktree add` created.
-function workDirOf({ calls, cwd, home }: Omit<GitCheck, 'pushBranch'>): string | undefined {
-  const dirs = calls.flatMap(call => {
-    const dir = resolveDir({ dir: call.dir, cwd, home })
-    if (call.sub === 'worktree' && call.args[0] === 'add') {
-      const path = worktreePath(call.args.slice(1))
-
-      return path === undefined ? [] : [resolveDir({ dir: path, cwd: dir, home })]
-    }
-
-    const isWork = COMMITTING.has(call.sub) || call.sub === 'push' || call.sub === 'rebase' || movedTo(call) !== undefined
-
-    return isWork ? [dir] : []
-  })
-
-  return dirs.at(-1)
-}
-
-// Remembers the folder the agent works in, or null when it is the session folder.
-async function follow($: EngineInterface, dir: string | undefined) {
-  if (dir === undefined) {
-    return
-  }
-
-  const next = dir === (await $.session.cwd()) ? null : dir
-  await update($, guards, g => ({ ...g, dir: next }))
-}
-
 // Why a shell line's commits or pushes are held, or undefined to let it run. A branch an earlier call in the line moves to counts for the calls after it.
-async function gitDenial($: EngineInterface, { calls, cwd, home, pushBranch }: GitCheck): Promise<string | undefined> {
+async function gitDenial($: EngineInterface, { calls, cwd, home }: GitCheck): Promise<string | undefined> {
   const moved = new Map<string, string | null>()
 
   for (const call of calls) {
@@ -249,9 +219,6 @@ async function gitDenial($: EngineInterface, { calls, cwd, home, pushBranch }: G
     if (targets.some(name => name === '*' || isProtectedBranch({ branch: name, base }))) {
       return PUSH_MAIN_HELD
     }
-    if (targets.some(name => name !== pushBranch)) {
-      return PUSH_HELD
-    }
   }
 
   return undefined
@@ -270,7 +237,6 @@ function toDraft(input: Record<string, unknown>): Draft {
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
-    await update($, guards, g => ({ ...g, pushBranch: null, dir: null }))
     await $.tool
       .register({
         name: 'show_draft',
@@ -299,21 +265,19 @@ export const register: Register = on => {
     return next(e)
   })
 
-  on('prompt.submit', async ($, e, next) => {
+  on('prompt.submit', ($, e, next) => {
     if (isPerson(e)) {
       resetTurn()
-      const pushBranch = isPushYes(e.text) ? (branchIn(e.text) ?? (await workBranch($))) : null
-      await update($, guards, g => ({ ...g, pushBranch }))
+      turn.openYeses = isOpenYes(e.text) ? 1 : 0
     }
 
     return next(e)
   }).catch(($, e, next) => next(e))
 
-  on('turn.complete', async ($, e, next) => {
+  on('turn.complete', ($, e, next) => {
     // A yes lasts one turn: the next turn, even one a notification or a schedule starts, asks again.
     if (e.agentId === undefined) {
       resetTurn()
-      await update($, guards, g => ({ ...g, pushBranch: null }))
     }
 
     return next(e)
@@ -323,15 +287,9 @@ export const register: Register = on => {
     const ran = await next(e)
     const answers = answersOf(pickerResultOf(ran))
     // Only the issue skill's own answers count, not "Create the branch".
-    turn.createYeses += answers.filter(([, label]) => /^create it\b/i.test(label)).length
-    turn.postYeses += answers.filter(([, label]) => /^post it\b/i.test(label)).length
-
-    const push = answers.find(([, label]) => /^push\b/i.test(label))
-    if (push) {
-      const [question, label] = push
-      const pushBranch = branchIn(`${label} ${question}`) ?? (await workBranch($))
-      await update($, guards, g => ({ ...g, pushBranch }))
-    }
+    turn.createYeses += answers.filter(label => /^create it\b/i.test(label)).length
+    turn.postYeses += answers.filter(label => /^post it\b/i.test(label)).length
+    turn.openYeses += answers.filter(label => OPEN_YES.test(label)).length
 
     return ran
   }).catch(($, e, next) => next(e))
@@ -339,29 +297,21 @@ export const register: Register = on => {
   on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
     const cwd = await $.session.cwd()
     const home = (await $.env.get('HOME')) ?? ''
-    const { pushBranch = null } = await read($, guards)
-    const calls = gitCalls(e.command)
 
-    const denied = await gitDenial($, { calls, cwd, home, pushBranch })
+    const denied = await gitDenial($, { calls: gitCalls(e.command), cwd, home })
     if (denied) {
       return { deny: denied }
-    }
-    if (/\bglab\s+mr\s+create\b.*\s--push\b/.test(e.command) && (await currentBranch($, cwd)) !== pushBranch) {
-      return { deny: PUSH_HELD }
     }
 
     const found = trackerWrites(e.command)
     const held = heldWrites(found)
     if (held) {
-      $.ui.toast('Issue write blocked. Confirm the draft first.')
-
-      return { deny: held }
+      return hold($, held)
     }
 
     const ran = await next(e)
     if (ran.deny === undefined && ran.isError !== true) {
       await afterWrites($, found.writes)
-      await follow($, workDirOf({ calls, cwd, home }))
     }
 
     return ran
@@ -371,10 +321,12 @@ export const register: Register = on => {
     }
 
     // A failed guard holds only the commands it guards.
-    return /\b(push|commit|merge|cherry-pick|revert|issue)\b/.test(e.command) ? { deny: 'agents: the guard failed, so the command is held.' } : next(e)
+    return /\b(push|commit|merge|cherry-pick|revert|issue|pr|mr|pulls|merge_requests)\b/.test(e.command)
+      ? { deny: 'agents: the guard failed, so the command is held.' }
+      : next(e)
   })
 
-  on('tool.call', { tool: [TRACKER_TOOL, EXECUTE_TOOL] }, async ($, e, next) => {
+  on('tool.call', { tool: [TRACKER_TOOL, EXECUTE_TOOL, OPEN_TOOL] }, async ($, e, next) => {
     const input = e as unknown as Record<string, unknown>
     const isExecute = EXECUTE_TOOL.test(e.tool)
     const operation = String(input.name ?? '')
@@ -388,9 +340,7 @@ export const register: Register = on => {
     const write = mcpWrite({ tool: e.tool, operation, method: input.method })
     const held = heldWrites({ writes: [write], isLooped: false })
     if (held) {
-      $.ui.toast('Issue write blocked. Confirm the draft first.')
-
-      return { deny: held }
+      return hold($, held)
     }
 
     const ran = await next(e)
@@ -399,17 +349,14 @@ export const register: Register = on => {
     }
 
     return ran
-  }).catch(($, e, next) => (next.called ? next(e) : { deny: 'agents: the guard failed, so the issue write is held.' }))
+  }).catch(($, e, next) => (next.called ? next(e) : { deny: 'agents: the guard failed, so the write is held.' }))
 
-  on('tool.call', { tool: PUSH_TOOL }, async ($, e, next) => {
+  on('tool.call', { tool: PUSH_TOOL }, ($, e, next) => {
     const { branch } = e as unknown as { branch?: string }
-    const { pushBranch = null } = await read($, guards)
     // Without a branch, GitHub writes to the default branch.
-    if (branch === undefined || branch === '' || isProtectedBranch({ branch, base: '' })) {
-      return { deny: PUSH_MAIN_HELD }
-    }
+    const isProtected = branch === undefined || branch === '' || isProtectedBranch({ branch, base: '' })
 
-    return branch === pushBranch ? next(e) : { deny: PUSH_HELD }
+    return isProtected ? { deny: PUSH_MAIN_HELD } : next(e)
   }).catch(($, e, next) => (next.called ? next(e) : { deny: 'agents: the guard failed, so the push is held.' }))
 
   on('tool.call', { tool: DRAFT_TOOL }, async ($, e) => {

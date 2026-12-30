@@ -4,21 +4,9 @@
 export type Draft = { where: string; title: string; fields: Record<string, string>; body: string }
 
 /**
- * What the guards remember between tool calls, plus the draft the Draft pane draws.
+ * The draft the Draft pane draws, or null before the `issue` skill shows one.
  */
-export type Guards = {
-  draft: Draft | null
-  /**
-   * The branch the person said yes to a push for in this turn, or null without a yes.
-   */
-  pushBranch: string | null
-  /**
-   * The folder the agent works in when it is outside the session folder, such as another
-   * worktree, or null for the session folder. A push yes without a branch name is for the branch
-   * checked out there.
-   */
-  dir: string | null
-}
+export type Guards = { draft: Draft | null }
 
 declare module 'claude-code' {
   interface PluginState {

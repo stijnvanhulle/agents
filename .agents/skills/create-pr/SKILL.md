@@ -72,9 +72,9 @@ Fill `.github/pull_request_template.md` when it exists, without deleting section
 Match the format of recently merged PRs in the repo. Keep each section short: when the body runs
 long, cut background, not sections. Run `humanizer` over the prose.
 
-## 6. Confirm, then push
+## 6. Push, then ask to open
 
-Before asking to push, confirm that these hold, or that only the bump question is open:
+Before the push, confirm that these hold, or that only the bump question is open:
 
 - [ ] the branch name has the shape, or the branch was assigned or already pushed
 - [ ] the full check scripts ran and passed
@@ -86,9 +86,7 @@ Before asking to push, confirm that these hold, or that only the bump question i
 Run any step that did not run. When you cannot, stop and name the skipped steps instead of
 pushing.
 
-Pushing publishes the commits, so follow the `ask` skill first: name the branch and offer push and
-open the PR, push only, or stop. A yes covers that branch only, and `main` is never pushed. On
-stop, leave the commits local and say so.
+A push to your own branch needs no question, and `main` is never pushed:
 
 ```bash
 git push -u origin <branch>
@@ -96,6 +94,13 @@ git push -u origin <branch>
 
 When the push is rejected because the remote branch moved, run
 `git pull --rebase origin <branch>`, rerun the checks, and push again.
+
+A branch with an open request is done after the push: update the request's title and body when
+the new commits change them.
+
+Opening a request asks for a review, so follow the `ask` skill first: name the branch and the
+title, and offer to open the PR or to leave the branch pushed without one. Each yes opens one
+request. Skip the question only when the user's own message in this turn tells you to open it.
 
 Then open the request with the host skill, `github` or `gitlab`, ready for review and with
 existing labels only. One PR does one thing. On another host, stop after the push and say so.

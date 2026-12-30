@@ -1,6 +1,6 @@
 ---
 name: ask
-description: Asks the user to decide through the native picker, or a lettered list when there is none. Use for any question with discrete answers, such as a push, a bump, or which findings to fix, even when no skill says to ask.
+description: Asks the user to decide through the native picker, or a lettered list when there is none. Use for any question with discrete answers, such as opening a PR, a bump, or which findings to fix, even when no skill says to ask.
 ---
 
 # Ask
@@ -98,7 +98,7 @@ Prefer: header `types.ts`
 Ask before the step, not after: do not write the file, commit, or push that the answer decides
 until it arrives. When the question is skipped or unanswered, do not choose for the user, and do
 not guess now and report the guess later. Stop at that decision, say what is missing, and finish
-only the work that does not depend on it. A push or a version bump always waits.
+only the work that does not depend on it. Opening a PR or MR, or a version bump, always waits.
 
 ## Output
 
