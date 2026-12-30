@@ -43,7 +43,7 @@ src/
 
 ---
 
-**Next** Push `fix/zod-nullable-ref` and open the PR.
+**Next** Open the PR for `fix/zod-nullable-ref`.
 ````
 
 - First line: a verdict word (`**Fixed.**`, `**Done.**`, `**Answer.**`, `**Decision needed.**`,
@@ -121,7 +121,7 @@ Never call a tool the session does not have.
   `**Next**`. Mark each step done as it finishes.
 - Offer a page as the `**Next**` line ("Want this as a page?") when the reply is a plan,
   compares options, needs more than one visual, or will be shared.
-- A `**Next**` that asks the user to decide (open the PR, push, which fix) goes through the picker, not
+- A `**Next**` that asks the user to decide (open the PR, which fix) goes through the picker, not
   a sentence. Call the picker with the question and the answers as buttons. Plain text stays for a
   `**Next**` with nothing to choose.
 

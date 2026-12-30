@@ -68,65 +68,103 @@ describe('git', () => {
     expect(trackerWrites("curl -X POST https://x.atlassian.net/rest/api/3/issue -d '{}'").writes).toEqual(['create'])
     expect(trackerWrites('curl https://x.atlassian.net/rest/api/3/issue/WC-1').writes).toEqual([])
   })
+
+  test('tells a PR or MR open from a read or a review', () => {
+    expect(trackerWrites('gh pr create --fill').writes).toEqual(['open'])
+    expect(trackerWrites('glab mr new --fill --yes').writes).toEqual(['open'])
+    expect(trackerWrites('gh api --method POST repos/o/r/pulls -f title=x -f head=feature/x -f base=main').writes).toEqual(['open'])
+    expect(trackerWrites("curl -X POST https://gitlab.com/api/v4/projects/1/merge_requests -d '{}'").writes).toEqual(['open'])
+    expect(trackerWrites('git push --push-option=merge_request.create origin HEAD').writes).toEqual(['open'])
+    expect(trackerWrites('gh pr checks 12').writes).toEqual([])
+    expect(trackerWrites('gh api --method POST repos/o/r/pulls/12/reviews --input review.json').writes).toEqual([])
+    expect(trackerWrites('git push -u origin HEAD').writes).toEqual([])
+  })
+})
+
+describe('request guard', () => {
+  test('holds a PR until the picker answer starts with Open, one PR per yes', async ($, on) => {
+    world(on, FEATURE)
+    answer(on, 'Open the PR (Recommended)')
+
+    expect((await bash($, 'gh pr create --fill')).deny).toContain('PR or MR open held')
+    await ask($)
+    expect((await bash($, 'gh pr create --fill')).deny).toBeUndefined()
+    expect((await bash($, 'gh pr create --fill')).deny).toContain('PR or MR open held')
+  })
+
+  test('opens an MR on a picker answer that pushes and opens', async ($, on) => {
+    world(on, FEATURE)
+    answer(on, 'Push `feature/x` and open the MR')
+    await ask($)
+
+    expect((await bash($, 'git push -u origin HEAD && glab mr create --fill --yes')).deny).toBeUndefined()
+  })
+
+  test('treats a Push only answer as no yes', async ($, on) => {
+    world(on, FEATURE)
+    answer(on, 'Push only')
+    await ask($)
+
+    expect((await bash($, 'gh pr create --fill')).deny).toContain('PR or MR open held')
+  })
+
+  test('opens a PR on a typed "open the PR", not on "don\'t open the PR"', async ($, on) => {
+    world(on, FEATURE)
+    on('prompt.submit', () => ({ text: '' }) as never)
+    await $.prompt.submit({ text: "don't open the PR yet", origin: { kind: 'composer' } } as never)
+
+    expect((await bash($, 'gh pr create --fill')).deny).toContain('PR or MR open held')
+    await $.prompt.submit({ text: 'ok, push and open a draft PR', origin: { kind: 'composer' } } as never)
+    expect((await bash($, 'gh pr create --fill --draft')).deny).toBeUndefined()
+  })
+
+  test('holds a push that opens a merge request', async ($, on) => {
+    world(on, FEATURE)
+
+    expect((await bash($, 'git push -o merge_request.create origin HEAD')).deny).toContain('PR or MR open held')
+  })
+
+  test('holds the create_pull_request tool without a yes', async ($, on) => {
+    world(on, FEATURE)
+    on('tool.call', { tool: 'mcp__github__create_pull_request' }, () => ({ result: {}, text: 'ok' }) as never)
+    const ran = await $.tool.call({ tool: 'mcp__github__create_pull_request', head: 'feature/x', base: 'main' } as never)
+
+    expect(ran.deny).toContain('PR or MR open held')
+  })
+
+  test('holds a PR open inside a loop, even after a yes', async ($, on) => {
+    world(on, FEATURE)
+    answer(on, 'Open the PR (Recommended)')
+    await ask($)
+
+    expect((await bash($, 'for b in a b; do gh pr create --head "$b" --fill; done')).deny).toContain('inside a loop')
+  })
 })
 
 describe('push guard', () => {
-  test('holds a push until the picker answer starts with Push', async ($, on) => {
+  test('lets a push to a feature branch run without a yes', async ($, on) => {
     world(on, FEATURE)
-    answer(on, 'Push and open the PR (Recommended)')
 
-    expect((await bash($, 'git push -u origin HEAD')).deny).toContain('push held')
-    await ask($)
     expect((await bash($, 'git push -u origin HEAD')).deny).toBeUndefined()
-  })
-
-  test('opens the push for a branch named without backticks, with output redirected', async ($, on) => {
-    world(on, FEATURE)
-    answer(on, 'Push feature/x and open a PR (Recommended)')
-    await ask($)
-
     expect((await bash($, 'git push -u origin HEAD:refs/heads/feature/x 2>&1 | tail -5')).deny).toBeUndefined()
-    expect((await bash($, 'git push origin feature/x:main > out.log')).deny).toContain('blocked, even with a yes')
   })
 
-  test('never pushes to main, even after a yes', async ($, on) => {
+  test('blocks a push to main', async ($, on) => {
     world(on, FEATURE)
-    answer(on, 'Push (Recommended)')
-    await ask($)
 
-    expect((await bash($, 'git push origin HEAD:main')).deny).toContain('blocked, even with a yes')
-    expect((await bash($, 'git push --all')).deny).toContain('blocked, even with a yes')
+    expect((await bash($, 'git push origin HEAD:main')).deny).toContain('pushes to the default branch')
+    expect((await bash($, 'git push origin feature/x:main > out.log')).deny).toContain('pushes to the default branch')
+    expect((await bash($, 'git push --all')).deny).toContain('pushes to the default branch')
   })
 
-  test('opens the push on a typed "push it", not on "don\'t push"', async ($, on) => {
+  test('blocks a file write to main through the GitHub tools', async ($, on) => {
     world(on, FEATURE)
-    on('prompt.submit', () => ({ text: '' }) as never)
+    on('tool.call', { tool: 'mcp__github__push_files' }, () => ({ result: {}, text: 'ok' }) as never)
+    const toMain = await $.tool.call({ tool: 'mcp__github__push_files', branch: 'main', files: [] } as never)
+    const toFeature = await $.tool.call({ tool: 'mcp__github__push_files', branch: 'feature/x', files: [] } as never)
 
-    await $.prompt.submit({ text: "don't push yet", origin: { kind: 'composer' } } as never)
-    expect((await bash($, 'git push')).deny).toContain('push held')
-    await $.prompt.submit({ text: 'ok, push it', origin: { kind: 'composer' } } as never)
-    expect((await bash($, 'git push')).deny).toBeUndefined()
-  })
-
-  test('follows a new worktree, and names its branch in a push yes', async ($, on) => {
-    world(on, FEATURE, { '/home/u/wt': { ...FEATURE, 'git branch --show-current': 'feature/wt\n' } })
-    answer(on, 'Push and open the PR (Recommended)')
-
-    await bash($, 'git worktree add --no-track -b feature/wt ~/wt origin/main')
-    await ask($)
-
-    expect((await bash($, 'git -C ~/wt push -u origin HEAD')).deny).toBeUndefined()
-    expect((await bash($, 'git push -u origin HEAD')).deny).toContain('push held')
-  })
-
-  test('falls back to the session folder when git can\'t read the followed worktree', async ($, on) => {
-    world(on, FEATURE, { '/home/u/wt': {} })
-    answer(on, 'Push and open the PR (Recommended)')
-
-    await bash($, 'git worktree add --no-track -b feature/wt ~/wt origin/main')
-    await ask($)
-
-    expect((await bash($, 'git push -u origin HEAD')).deny).toBeUndefined()
+    expect(toMain.deny).toContain('pushes to the default branch')
+    expect(toFeature.deny).toBeUndefined()
   })
 })
 

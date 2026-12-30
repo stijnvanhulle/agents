@@ -23,7 +23,8 @@ only for the current checkout.
   `conventions` skill loads the file-scoped ones
 - `gate` subagent
 - `house` output style
-- Guards on push, commit, and issue writes, with a Draft pane for issue drafts
+- Guards on PR and MR opens, the default branch, and issue writes, with a Draft pane for issue
+  drafts
 
 ## Guards
 
@@ -35,12 +36,18 @@ issue, so you read the whole draft while the picker is open.
 
 The guards deny the tool call and say why. A yes lasts until the turn ends.
 
-The push guard holds `git push`, and the GitHub and GitLab tools that write files to a branch,
-until you say yes for that branch: a picker answer that starts with `Push`, or a message that
-starts with "push". Pushes to the default branch, `main`, or `master` stay blocked after a yes.
+The request guard holds the open of a pull request or merge request until you say yes. It reads
+`gh pr create`, `glab mr create`, a create through `gh api`, `glab api`, or `curl`, a `git push`
+with GitLab's `merge_request.create` option, and the GitHub and GitLab tools that open one. Each
+picker answer that starts with `Open`, such as `Open the PR`, allows one open. So does a message
+from you that starts with "open the PR".
 
-The main guard blocks a commit, merge, cherry-pick, revert, or `git am` on the default branch.
-It also holds a commit or push when it cannot read the branch.
+A push to a feature branch needs no yes, so new commits reach an open request without a question.
+
+The main guard blocks a commit, merge, cherry-pick, revert, or `git am` on the default branch,
+and a push to the default branch, `main`, or `master`, through `git push` or the GitHub and
+GitLab tools that write files to a branch. It also holds a commit or push when it cannot read the
+branch.
 
 The tracker guard holds `gh issue`, `glab issue`, issue writes through `gh api` and `glab api`,
 `acli jira`, `jira issue`, Jira REST writes, and the Jira write tools. Each picker answer that

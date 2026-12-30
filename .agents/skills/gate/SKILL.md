@@ -72,7 +72,7 @@ A skipped question stops that part: never post, approve, or close on a guess.
 | --- | --- |
 | Comment, Request changes, Approve | One review with the body and each confirmed finding as an inline comment. On GitLab the note carries a request for changes |
 | Close | Post the reason, then close |
-| A fix | Follow `deslop` step 4 on the checked-out branch: surgical edits, format, lint, tests, re-audit. A merge conflict gets its own merge commit before the fixes. The fixes stay in the working tree, and a commit or push is a separate `ask` as `create-pr` step 6 says |
+| A fix | Follow `deslop` step 4 on the checked-out branch: surgical edits, format, lint, tests, re-audit. A merge conflict gets its own merge commit before the fixes. The fixes stay in the working tree, and a commit or push of them is a separate `ask` |
 
 A posted finding carries its `path:line`, the problem, and the fix, in one or two sentences.
 Run `humanizer` over anything you post, since you wrote it in this task.
