@@ -51,8 +51,9 @@ branch.
 
 The tracker guard holds `gh issue`, `glab issue`, issue writes through `gh api` and `glab api`,
 `acli jira`, `jira issue`, Jira REST writes, and the Jira write tools. Each picker answer that
-starts with `Create it` allows one create, and each `Post it` one comment or edit. Deletes,
-transfers, and writes inside a loop or `xargs` stay held.
+starts with `Create it` allows one create. One comment or edit takes an answer whose verb names
+the change: `Post it` for a comment, `Update it` for fields, `Move it` for a status or sprint,
+`Close it`, or `Reopen it`. Deletes, transfers, and writes inside a loop or `xargs` stay held.
 
 Run its tests with `claude plugin test tools/claude`.
 

@@ -33,9 +33,12 @@ const OPEN_YES =
   /^(?:(?:ok|okay|yes|yep|sure|go ahead|please)[,.!]?\s+)*(?:(?:commit|stage|push)\b.*?\band\s+)?(?:open|create)\s+(?:\w+\s+){0,2}(?:pr|mr|pull request|merge request)\b/i
 // Words before "open" or "create" that make a message a no.
 const NOT_OPEN = /\b(?:don't|do not|never|no|not|wait)\b[^.?!]{0,20}\b(?:open|create)\b/i
+// A yes to one comment or edit: a picker answer whose verb names the change, such as `Move it` for a new status.
+const CHANGE_YES = /^(?:post|update|move|close|reopen) it\b/i
 
 const CREATE_HELD = 'agents: issue create held. Show the draft and ask with the `ask` skill first. Each `Create it` answer opens one create.'
-const WRITE_HELD = 'agents: issue change held. Ask with the `ask` skill first. Each `Post it` answer opens one comment or edit.'
+const WRITE_HELD =
+  'agents: issue change held. Ask with the `ask` skill first, with a yes whose verb names the change: `Post it` for a comment, `Update it` for fields, `Move it` for a status or sprint, `Close it`, or `Reopen it`. Each such answer opens one comment or edit.'
 const DESTROY_HELD = 'agents: issue deletes and transfers are always held. Ask the person to do it themselves.'
 const OPEN_HELD =
   'agents: PR or MR open held. Ask with the `ask` skill and name the branch first. Each answer that starts with "Open", or the person typing "open the PR", opens one in this turn.'
@@ -44,7 +47,7 @@ const OPERATION_HELD = 'agents: an Atlassian write without an operation name is 
 const PUSH_MAIN_HELD = 'agents: pushes to the default branch, main, or master are blocked. Push a feature branch.'
 
 // The yeses and the writes they allowed in this turn. A reload sets them to zero, so it can only hold more writes, never fewer.
-const NO_YESES = { createYeses: 0, creates: 0, postYeses: 0, posts: 0, openYeses: 0, opens: 0 }
+const NO_YESES = { createYeses: 0, creates: 0, changeYeses: 0, changes: 0, openYeses: 0, opens: 0 }
 const turn = { ...NO_YESES }
 
 function isProtectedBranch({ branch, base }: { branch: string; base: string }): boolean {
@@ -85,7 +88,7 @@ function count({ writes, kind }: { writes: Array<TrackerWrite>; kind: TrackerWri
   return writes.filter(write => write === kind).length
 }
 
-// Why a line's writes are held: each `Open` answer opens one PR or MR, each `Create it` one issue, and each `Post it` one comment or edit.
+// Why a line's writes are held: each `Open` answer opens one PR or MR, each `Create it` one issue, and each answer such as `Post it` or `Move it` one comment or edit.
 function heldWrites({ writes, isLooped }: TrackerWrites): string | undefined {
   if (writes.includes('destroy')) {
     return DESTROY_HELD
@@ -100,7 +103,7 @@ function heldWrites({ writes, isLooped }: TrackerWrites): string | undefined {
     return CREATE_HELD
   }
 
-  return turn.posts + count({ writes, kind: 'write' }) > turn.postYeses ? WRITE_HELD : undefined
+  return turn.changes + count({ writes, kind: 'write' }) > turn.changeYeses ? WRITE_HELD : undefined
 }
 
 // Denies a held write, and says so in a toast.
@@ -113,7 +116,7 @@ function hold($: EngineInterface, held: string) {
 async function afterWrites($: EngineInterface, writes: Array<TrackerWrite>) {
   const creates = count({ writes, kind: 'create' })
   turn.creates += creates
-  turn.posts += count({ writes, kind: 'write' })
+  turn.changes += count({ writes, kind: 'write' })
   turn.opens += count({ writes, kind: 'open' })
 
   if (creates > 0) {
@@ -288,7 +291,7 @@ export const register: Register = on => {
     const answers = answersOf(pickerResultOf(ran))
     // Only the issue skill's own answers count, not "Create the branch".
     turn.createYeses += answers.filter(label => /^create it\b/i.test(label)).length
-    turn.postYeses += answers.filter(label => /^post it\b/i.test(label)).length
+    turn.changeYeses += answers.filter(label => CHANGE_YES.test(label)).length
     turn.openYeses += answers.filter(label => OPEN_YES.test(label)).length
 
     return ran
