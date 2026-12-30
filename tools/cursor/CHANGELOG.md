@@ -1,5 +1,13 @@
 # @stijnvanhulle/cursor-plugin
 
+## 2.21.1
+
+### Patch Changes
+
+- [#103](https://github.com/stijnvanhulle/agents/pull/103) [`2844c16`](https://github.com/stijnvanhulle/agents/commit/2844c16e271487e8ce2fb9013654c163aecce22e) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - Issue edits ask with the verb of the change, such as `Move it`, instead of always `Post it`.
+  
+  - Answer `Post it` for a comment, `Update it` for fields, `Move it` for a status or sprint, `Close it`, or `Reopen it`.
+
 ## 2.21.0
 
 ### Minor Changes
