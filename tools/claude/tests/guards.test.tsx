@@ -181,7 +181,7 @@ describe('main guard', () => {
 })
 
 describe('tracker guard', () => {
-  test('allows one issue create per yes, and no edit without Post it', async ($, on) => {
+  test('allows one issue create per yes, and no edit on that yes', async ($, on) => {
     world(on, FEATURE)
     answer(on, 'Create it (Recommended)')
 
@@ -190,6 +190,36 @@ describe('tracker guard', () => {
     expect((await bash($, 'gh issue create --title "x"')).deny).toBeUndefined()
     expect((await bash($, 'gh issue edit 3 --add-label bug')).deny).toContain('issue change held')
     expect((await bash($, 'gh issue create --title "y"')).deny).toContain('issue create held')
+  })
+
+  test('allows one issue change per yes whose verb names the change', async ($, on) => {
+    world(on, FEATURE)
+    answer(on, 'Move it (Recommended)')
+
+    expect((await bash($, 'jira issue move WC-1 "In Progress"')).deny).toContain('issue change held')
+    await ask($)
+    expect((await bash($, 'jira issue move WC-1 "In Progress"')).deny).toBeUndefined()
+    expect((await bash($, 'gh issue edit 3 --add-label bug')).deny).toContain('issue change held')
+  })
+
+  test('takes Post it, Update it, Close it, and Reopen it as a yes to one change each', async ($, on) => {
+    world(on, FEATURE)
+    answer(on, 'Post it, Update it, Close it, Reopen it')
+    await ask($)
+
+    expect((await bash($, 'gh issue comment 3 --body "x"')).deny).toBeUndefined()
+    expect((await bash($, 'gh issue edit 3 --add-label bug')).deny).toBeUndefined()
+    expect((await bash($, 'gh issue close 3')).deny).toBeUndefined()
+    expect((await bash($, 'gh issue reopen 3')).deny).toBeUndefined()
+    expect((await bash($, 'gh issue edit 3 --add-label bug')).deny).toContain('issue change held')
+  })
+
+  test('treats a picker answer with another verb as no yes to a change', async ($, on) => {
+    world(on, FEATURE)
+    answer(on, 'Skip it')
+    await ask($)
+
+    expect((await bash($, 'gh issue comment 3 --body "x"')).deny).toContain('issue change held')
   })
 
   test('holds a Jira create through executeWrite, and lets a Confluence write through', async ($, on) => {

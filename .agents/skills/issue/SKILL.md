@@ -114,8 +114,9 @@ change the draft, or stop. The draft is the detail block for that question:
 - When the answer is stop, or the question is skipped or unanswered, create nothing and reply
   as Output says.
 - A comment on a duplicate and a triage edit wait for their own yes. Show the comment text or the
-  changed fields as the draft, and ask `Post it`, `Change the draft`, or `Stop`. One `Post it`
-  covers one comment or edit.
+  changed fields as the draft, and offer a yes, `Change the draft`, or `Stop`. The verb of the yes
+  names the change: `Post it` for a comment, `Update it` for changed fields, `Move it` for a new
+  status or sprint, `Close it`, or `Reopen it`. One yes covers one comment or edit.
 
 ## 7. Create
 
