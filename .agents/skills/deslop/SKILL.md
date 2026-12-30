@@ -62,12 +62,15 @@ per file. Every other finding gets its own question, grouped by kind of fix, as 
 - Run format, lint, and the relevant tests.
 - Re-audit the whole resulting diff against steps 1 and 2 and the convention rules, and fix what
   your edits introduced.
-- Leave the fixes in the working tree. Committing, pushing, or opening a PR, including a stacked
-  PR on someone else's branch, is a separate decision to put through `ask`.
+- When the audited changes are committed, commit the fixes as the `create-pr` skill's step 4
+  says, and push when the branch is on the remote. Neither needs a question. Fixes to
+  uncommitted changes stay in the working tree with them.
+- Opening a PR, including a stacked PR on someone else's branch, is a separate decision to put
+  through `ask`.
 
 ## Output
 
 The `ask` detail blocks, one per finding, with the rung or tell as the problem. Never a prose
 summary. End with one bullet for what you checked and found fine. After applying, one bullet per
-change and one per skipped finding. End by proposing `humanizer` when prose changed, otherwise
-`changeset`.
+change, with its commit or "left in the working tree", and one per skipped finding. End by
+proposing `humanizer` when prose changed, otherwise `changeset`.
