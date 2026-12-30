@@ -1,5 +1,15 @@
 # @stijnvanhulle/cursor-plugin
 
+## 2.21.0
+
+### Minor Changes
+
+- [#101](https://github.com/stijnvanhulle/agents/pull/101) [`6fd1097`](https://github.com/stijnvanhulle/agents/commit/6fd1097b30dae8eb0ebba871a8f8b6c2a81bb3fa) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - The guard asks before a PR or MR opens, and a push to a feature branch needs no yes.
+  
+  - Say yes with a picker answer that starts with `Open`, or by typing "open the PR". Each yes opens one request.
+  - Push commits to a feature branch without a question. Pushes to the default branch, `main`, or `master` stay blocked.
+  - Expect `create-pr`, `backlog`, `session`, `gate`, and `deslop` to commit and push without a question, and to ask only before they open a request.
+
 ## 2.20.0
 
 No changes in this release.
