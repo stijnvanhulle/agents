@@ -13,9 +13,9 @@
   "scripts": {
     "agent-files": "node --experimental-strip-types scripts/agentFiles.ts",
     "changeset": "changeset",
-    "release": "node scripts/tagRelease.mjs",
+    "release": "node scripts/tagRelease.js",
     "release:version": "changeset version && pnpm run sync:plugin-version",
-    "sync:plugin-version": "node scripts/syncPluginVersion.mjs"
+    "sync:plugin-version": "node scripts/syncPluginVersion.js"
   },
   "devDependencies": {
     "@changesets/changelog-github": "^2.0.1",

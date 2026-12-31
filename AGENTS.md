@@ -12,8 +12,8 @@ This repository distributes shared AI development workflows for Claude Code, Cur
 - Root marketplace manifests expose the provider packages.
 - `scripts/agentFiles.ts` checks the Cursor rule mirrors, that the three copies of the `house`
   style (Claude output style, Cursor rule, Codex skill) share one body, and each skill's shape.
-- `scripts/syncPluginVersion.mjs` copies Changesets versions into plugin manifests.
-- `scripts/tagRelease.mjs` creates one `agents@X.Y.Z` git tag from those versions.
+- `scripts/syncPluginVersion.js` copies Changesets versions into plugin manifests.
+- `scripts/tagRelease.js` creates one `agents@X.Y.Z` git tag from those versions.
 
 `AGENT.md` symlinks to this file. The `.claude/` and `.cursor/` directories symlink to the
 same content for local dogfooding.
@@ -37,7 +37,7 @@ user-visible plugin change. The three plugin packages are a fixed group and rece
 version.
 
 Do not edit manifest versions by hand. Changesets updates package versions and
-`scripts/syncPluginVersion.mjs` updates the manifests.
+`scripts/syncPluginVersion.js` updates the manifests.
 
 ## Skill shape
 

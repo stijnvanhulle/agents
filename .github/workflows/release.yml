@@ -8,7 +8,7 @@ on:
       - '.claude-plugin/**'
       - '.codex-plugin/**'
       - '.cursor-plugin/**'
-      - 'scripts/syncPluginVersion.mjs'
+      - 'scripts/syncPluginVersion.js'
       - 'tools/claude/**'
       - 'tools/cursor/**'
       - 'tools/codex/**'
