@@ -46,8 +46,8 @@ Create, triage, or comment through the `issue` skill.
 | Close | `gh pr close 12 --comment "<reason>"` |
 | Merge | `gh pr merge 12`, with `--squash`, `--merge`, or `--rebase` as the repo's merged PRs do |
 
-Opening a pull request needs no question. A comment, a review, or a merge waits for its own yes
-through the `ask` skill: `Post it` for a comment or review, `Merge it` for a merge.
+Opening, commenting on, or reviewing a pull request needs no question. A merge waits for a
+`Merge it` through the `ask` skill.
 
 GitHub refuses `--approve` and `--request-changes` on your own pull request. Never resolve a
 review thread someone else opened.

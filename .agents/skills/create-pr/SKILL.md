@@ -105,9 +105,9 @@ does one thing. On another host, stop after the push and say so.
 ## 7. CI and review
 
 Fix red CI before handoff, and re-run only infrastructure failures. A `blocked` merge state with
-green CI means a required review is missing. Say so, since a review is not yours to supply. Draft
-a reply to each review comment with what changed and how to verify it, and post each one after a
-`Post it` through the `ask` skill. Propose before making a large requested change.
+green CI means a required review is missing. Say so, since a review is not yours to supply. Reply
+to each review comment with what changed and how to verify it, and propose before making a large
+requested change.
 
 Never merge on your own. When the user wants it merged, ask through the `ask` skill with
 `Merge it`, and merge with the host skill. Skip the question only when the user's own message in

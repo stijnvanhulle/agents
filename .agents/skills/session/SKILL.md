@@ -65,7 +65,7 @@ Report: <the commit or PR link first, then what was not verified>
   is `SendMessage` with the session id.
 - Wait for the report. Never poll for it and never predict it.
 - A session pushes its branch and opens its PR or MR with the `create-pr` skill. It merges nothing
-  and posts no comment. Put those to the user here with the `ask` skill, one question each.
+  and writes to no issue. Put those to the user here with the `ask` skill, one question each.
 
 ## Output
 

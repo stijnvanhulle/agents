@@ -46,8 +46,8 @@ triage, or comment through the `issue` skill.
 | Close | `glab mr close 12`, after a note with the reason |
 | Merge | `glab mr merge 12` |
 
-Opening a merge request needs no question. A note or a merge waits for its own yes through the
-`ask` skill: `Post it` for a note, `Merge it` for a merge.
+Opening or commenting on a merge request needs no question. A merge waits for a `Merge it` through
+the `ask` skill.
 
 `glab` has no request-changes review: post the note and leave approval off.
 

@@ -98,8 +98,8 @@ Prefer: header `types.ts`
 Ask before the step, not after: do not write the file, commit, or push that the answer decides
 until it arrives. When the question is skipped or unanswered, do not choose for the user, and do
 not guess now and report the guess later. Stop at that decision, say what is missing, and finish
-only the work that does not depend on it. A merge, a comment on an issue, PR, or MR, and a version
-bump always wait. Opening a PR or MR does not.
+only the work that does not depend on it. A merge, an issue comment or edit, and a version bump
+always wait. Opening a PR or MR, or commenting on one, does not.
 
 ## Output
 
