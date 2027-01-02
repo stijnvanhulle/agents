@@ -16,6 +16,8 @@ const FEATURE: Record<string, string> = {
   'git symbolic-ref --short refs/remotes/origin/HEAD': 'origin/main\n',
   'git branch --show-current': 'feature/x\n',
 }
+// In o/r, 12 is a pull request and 3 is an issue.
+const PULL = { ...FEATURE, 'gh api repos/o/r/issues/12 --jq .pull_request.url // empty': 'https://api.github.com/repos/o/r/pulls/12\n' }
 const MAIN = { ...FEATURE, 'git branch --show-current': 'main\n' }
 
 // `byDir` answers for git in another folder, such as a second worktree.
@@ -29,6 +31,7 @@ function world(on: On, answers: Record<string, string>, byDir: Record<string, Re
     return { value: stdout === undefined ? { exitCode: 1, stdout: '', stderr: '' } : { exitCode: 0, stdout, stderr: '' } } as never
   })
   on('tool.call', { tool: 'Bash' }, () => ({ result: { stdout: '', stderr: '', interrupted: false }, text: '' }) as never)
+  on('tool.call', { tool: /^mcp__(?!agents__)/ }, () => ({ result: {}, text: 'ok' }) as never)
 }
 
 function answer(on: On, label: string) {
@@ -38,6 +41,8 @@ function answer(on: On, label: string) {
 const ask = ($: Engine) => $.tool.call({ tool: 'AskUserQuestion', questions: [] } as never)
 
 const bash = ($: Engine, command: string) => $.tool.call({ tool: 'Bash', command } as never)
+
+const callTool = ($: Engine, tool: string, input: object = {}) => $.tool.call({ tool, ...input } as never)
 
 describe('git', () => {
   test('finds git calls behind cd, -C, -c, and env prefixes', () => {
@@ -69,75 +74,65 @@ describe('git', () => {
     expect(trackerWrites('curl https://x.atlassian.net/rest/api/3/issue/WC-1').writes).toEqual([])
   })
 
-  test('tells a PR or MR open from a read or a review', () => {
-    expect(trackerWrites('gh pr create --fill').writes).toEqual(['open'])
-    expect(trackerWrites('glab mr new --fill --yes').writes).toEqual(['open'])
-    expect(trackerWrites('gh api --method POST repos/o/r/pulls -f title=x -f head=feature/x -f base=main').writes).toEqual(['open'])
-    expect(trackerWrites("curl -X POST https://gitlab.com/api/v4/projects/1/merge_requests -d '{}'").writes).toEqual(['open'])
-    expect(trackerWrites('git push --push-option=merge_request.create origin HEAD').writes).toEqual(['open'])
-    expect(trackerWrites('gh pr checks 12').writes).toEqual([])
+  test('tells a PR or MR merge from an open, a comment, or a review', () => {
+    expect(trackerWrites('gh pr merge 12 --squash').writes).toEqual(['merge'])
+    expect(trackerWrites('glab mr accept 12').writes).toEqual(['merge'])
+    expect(trackerWrites('gh api -XPUT repos/o/r/pulls/12/merge').writes).toEqual(['merge'])
+    expect(trackerWrites('curl -X PUT https://gitlab.com/api/v4/projects/1/merge_requests/12/merge').writes).toEqual(['merge'])
+    expect(trackerWrites('git merge origin/main && git push -o merge_request.create').writes).toEqual([])
+    expect(trackerWrites('gh pr create --fill && gh pr comment 12 --body x && gh pr review 12 --approve').writes).toEqual([])
     expect(trackerWrites('gh api --method POST repos/o/r/pulls/12/reviews --input review.json').writes).toEqual([])
-    expect(trackerWrites('git push -u origin HEAD').writes).toEqual([])
   })
 })
 
 describe('request guard', () => {
-  test('holds a PR until the picker answer starts with Open, one PR per yes', async ($, on) => {
-    world(on, FEATURE)
-    answer(on, 'Open the PR (Recommended)')
+  test('opens, comments on, and reviews a PR without a yes', async ($, on) => {
+    world(on, PULL)
 
-    expect((await bash($, 'gh pr create --fill')).deny).toContain('PR or MR open held')
-    await ask($)
-    expect((await bash($, 'gh pr create --fill')).deny).toBeUndefined()
-    expect((await bash($, 'gh pr create --fill')).deny).toContain('PR or MR open held')
+    expect((await bash($, 'git push -u origin HEAD && gh pr create --fill')).deny).toBeUndefined()
+    expect((await bash($, 'gh pr comment 12 --body x')).deny).toBeUndefined()
+    expect((await callTool($, 'mcp__github__create_pull_request')).deny).toBeUndefined()
+    expect((await callTool($, 'mcp__Linear__PostComment', { target: { type: 'PullRequest' } })).deny).toBeUndefined()
   })
 
-  test('opens an MR on a picker answer that pushes and opens', async ($, on) => {
-    world(on, FEATURE)
-    answer(on, 'Push `feature/x` and open the MR')
-    await ask($)
+  test('looks up whether a comment on a number lands on a PR or an issue', async ($, on) => {
+    world(on, PULL)
+    const tool = 'mcp__github__add_issue_comment'
 
-    expect((await bash($, 'git push -u origin HEAD && glab mr create --fill --yes')).deny).toBeUndefined()
+    expect((await bash($, 'gh api repos/o/r/issues/12/comments -f body=x')).deny).toBeUndefined()
+    expect((await bash($, 'gh api repos/o/r/issues/3/comments -f body=x')).deny).toContain('issue change held')
+    expect((await bash($, 'gh api repos/o/r/issues/12/comments && gh issue close 3')).deny).toContain('issue change held')
+    expect((await callTool($, tool, { owner: 'o', repo: 'r', issue_number: 12 })).deny).toBeUndefined()
+    expect((await callTool($, tool, { owner: 'o', repo: 'r', issue_number: 3 })).deny).toContain('issue change held')
   })
 
-  test('treats a Push only answer as no yes', async ($, on) => {
+  test('holds a merge until the picker answer names it, one merge per yes', async ($, on) => {
     world(on, FEATURE)
-    answer(on, 'Push only')
-    await ask($)
+    answer(on, 'Merge the PR (Recommended)')
 
-    expect((await bash($, 'gh pr create --fill')).deny).toContain('PR or MR open held')
+    expect((await bash($, 'gh pr merge 12')).deny).toContain('PR or MR merge held')
+    await ask($)
+    expect((await bash($, 'for n in 1 2; do gh pr merge "$n"; done')).deny).toContain('inside a loop')
+    expect((await bash($, 'gh pr merge 12')).deny).toBeUndefined()
+    expect((await callTool($, 'mcp__github__merge_pull_request')).deny).toContain('PR or MR merge held')
   })
 
-  test('opens a PR on a typed "open the PR", not on "don\'t open the PR"', async ($, on) => {
+  test('treats an answer that merges a branch as no yes', async ($, on) => {
+    world(on, FEATURE)
+    answer(on, 'Merge main into PR 12')
+    await ask($)
+
+    expect((await bash($, 'gh pr merge 12')).deny).toContain('PR or MR merge held')
+  })
+
+  test('merges on a typed "merge it", not on "don\'t merge the PR"', async ($, on) => {
     world(on, FEATURE)
     on('prompt.submit', () => ({ text: '' }) as never)
-    await $.prompt.submit({ text: "don't open the PR yet", origin: { kind: 'composer' } } as never)
+    await $.prompt.submit({ text: "don't merge the PR yet", origin: { kind: 'composer' } } as never)
 
-    expect((await bash($, 'gh pr create --fill')).deny).toContain('PR or MR open held')
-    await $.prompt.submit({ text: 'ok, push and open a draft PR', origin: { kind: 'composer' } } as never)
-    expect((await bash($, 'gh pr create --fill --draft')).deny).toBeUndefined()
-  })
-
-  test('holds a push that opens a merge request', async ($, on) => {
-    world(on, FEATURE)
-
-    expect((await bash($, 'git push -o merge_request.create origin HEAD')).deny).toContain('PR or MR open held')
-  })
-
-  test('holds the create_pull_request tool without a yes', async ($, on) => {
-    world(on, FEATURE)
-    on('tool.call', { tool: 'mcp__github__create_pull_request' }, () => ({ result: {}, text: 'ok' }) as never)
-    const ran = await $.tool.call({ tool: 'mcp__github__create_pull_request', head: 'feature/x', base: 'main' } as never)
-
-    expect(ran.deny).toContain('PR or MR open held')
-  })
-
-  test('holds a PR open inside a loop, even after a yes', async ($, on) => {
-    world(on, FEATURE)
-    answer(on, 'Open the PR (Recommended)')
-    await ask($)
-
-    expect((await bash($, 'for b in a b; do gh pr create --head "$b" --fill; done')).deny).toContain('inside a loop')
+    expect((await bash($, 'gh pr merge 12')).deny).toContain('PR or MR merge held')
+    await $.prompt.submit({ text: 'ok, push and merge it', origin: { kind: 'composer' } } as never)
+    expect((await bash($, 'gh pr merge 12')).deny).toBeUndefined()
   })
 })
 
@@ -238,6 +233,16 @@ describe('tracker guard', () => {
     await ask($)
 
     expect((await bash($, 'gh issue create --title "x"')).deny).toContain('issue create held')
+  })
+
+  test('holds Linear issue writes without a yes', async ($, on) => {
+    world(on, FEATURE)
+
+    expect((await bash($, 'linear issue create -t x')).deny).toContain('issue create held')
+    expect((await callTool($, 'mcp__Linear__CreateIssue')).deny).toContain('issue create held')
+    expect((await callTool($, 'mcp__linear__save_issue', { id: 'ENG-1' })).deny).toContain('issue change held')
+    expect((await callTool($, 'mcp__Linear__PostComment', { target: { type: 'Issue' } })).deny).toContain('issue change held')
+    expect((await callTool($, 'mcp__Linear__DeleteIssue')).deny).toContain('always held')
   })
 
   test('holds a Jira create without a yes', async ($, on) => {

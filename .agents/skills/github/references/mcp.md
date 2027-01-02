@@ -16,6 +16,7 @@ The MCP tool for each `gh` row in `SKILL.md`.
 | Open | `create_pull_request` |
 | Review | `pull_request_review_write` with `event`, or a pending review plus `add_comment_to_pending_review` per inline finding |
 | Close | `update_pull_request` with `state: "closed"`, after the comment |
+| Merge | `merge_pull_request` with `merge_method` |
 
 ```json
 {

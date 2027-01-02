@@ -72,7 +72,7 @@ Fill `.github/pull_request_template.md` when it exists, without deleting section
 Match the format of recently merged PRs in the repo. Keep each section short: when the body runs
 long, cut background, not sections. Run `humanizer` over the prose.
 
-## 6. Push, then ask to open
+## 6. Push and open
 
 Before the push, confirm that these hold, or that only the bump question is open:
 
@@ -98,12 +98,9 @@ When the push is rejected because the remote branch moved, run
 A branch with an open request is done after the push: update the request's title and body when
 the new commits change them.
 
-Opening a request asks for a review, so follow the `ask` skill first: name the branch and the
-title, and offer to open the PR or to leave the branch pushed without one. Each yes opens one
-request. Skip the question only when the user's own message in this turn tells you to open it.
-
-Then open the request with the host skill, `github` or `gitlab`, ready for review and with
-existing labels only. One PR does one thing. On another host, stop after the push and say so.
+Otherwise open the request with the host skill, `github` or `gitlab`, ready for review and with
+existing labels only. Opening needs no question, unless the user said to stop at the push. One PR
+does one thing. On another host, stop after the push and say so.
 
 ## 7. CI and review
 

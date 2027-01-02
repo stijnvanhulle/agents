@@ -44,6 +44,7 @@ Create, triage, or comment through the `issue` skill.
 | Review | `gh pr review 12 --comment`, `--request-changes`, or `--approve`, with `--body-file <file>`. With inline findings, `gh api --method POST repos/<owner>/<repo>/pulls/12/reviews --input <review>.json`, where the JSON holds `event`, `body`, and one `comments` entry (`path`, `line`, `body`) per finding |
 | Comment | `gh pr comment 12 --body-file <file>` |
 | Close | `gh pr close 12 --comment "<reason>"` |
+| Merge | `gh pr merge 12`, after a `Merge it` through the `ask` skill |
 
 GitHub refuses `--approve` and `--request-changes` on your own pull request. Never resolve a
 review thread someone else opened.

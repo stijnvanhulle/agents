@@ -65,8 +65,8 @@ per file. Every other finding gets its own question, grouped by kind of fix, as 
 - When the audited changes are committed, commit the fixes as the `create-pr` skill's step 4
   says, and push when the branch is on the remote. Neither needs a question. Fixes to
   uncommitted changes stay in the working tree with them.
-- Opening a PR, including a stacked PR on someone else's branch, is a separate decision to put
-  through `ask`.
+- Leave opening a PR to `create-pr`. A stacked PR on someone else's branch is a separate decision
+  to put through `ask`.
 
 ## Output
 
