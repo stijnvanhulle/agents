@@ -9,45 +9,82 @@ type PickerResult = { answers?: Record<string, unknown>; afkTimeoutMs?: number }
 
 type GitCheck = { calls: Array<GitCall>; cwd: string; home: string }
 
-type McpWrite = { tool: string; operation: string; method: unknown }
+type ToolInput = Record<string, unknown>
+
+// What a tool writes, or a function that reads it from the input. Undefined posts nothing, so it runs.
+type ToolKind = TrackerWrite | ((input: ToolInput) => TrackerWrite | undefined)
 
 const PANE = 'agents-draft'
 const DRAFT_TOOL = 'mcp__agents__show_draft'
 const EMPTY: Guards = { draft: null }
 const guards = atom({ plugin: 'agents', key: 'guards' } as const, EMPTY)
 
-// Jira, GitHub, and GitLab tools that write an issue or a comment on one.
-const TRACKER_TOOL =
-  /^mcp__.+__(createJiraIssue|editJiraIssue|addCommentToJiraIssue|addOrEditJiraIssueComment|transitionJiraIssue|issue_write|create_issue|update_issue|add_issue_comment|create_issue_note)$/
+// The Jira, GitHub, GitLab, and Linear tools that write an issue, comment, review, or merge, by the name after the server's.
+const TOOL_KINDS: Record<string, ToolKind> = {
+  createJiraIssue: 'create',
+  editJiraIssue: 'write',
+  transitionJiraIssue: 'write',
+  addCommentToJiraIssue: 'write',
+  addOrEditJiraIssueComment: 'write',
+  issue_write: input => (input.method === 'create' ? 'create' : 'write'),
+  create_issue: 'create',
+  update_issue: 'write',
+  add_issue_comment: 'write',
+  update_issue_comment: 'write',
+  add_reply_to_pull_request_comment: 'write',
+  // A review without an event stays pending, and only its author sees it until submit_pending.
+  pull_request_review_write: input => (input.method === 'submit_pending' || (input.method === 'create' && input.event) ? 'write' : undefined),
+  merge_pull_request: 'merge',
+  enable_pr_auto_merge: 'merge',
+  create_issue_note: 'write',
+  create_merge_request_note: 'write',
+  create_merge_request_thread: 'write',
+  merge_merge_request: 'merge',
+  save_issue: input => (input.id ? 'write' : 'create'),
+  save_comment: 'write',
+  create_comment: 'write',
+  CreateIssue: 'create',
+  UpdateIssue: 'write',
+  BulkUpdateIssue: 'write',
+  RestoreIssue: 'write',
+  DeleteIssue: 'destroy',
+  PostComment: input => (input.addToReview === true ? undefined : 'write'),
+  EditComment: 'write',
+  DeleteComment: 'destroy',
+  EditPullRequestComment: 'write',
+  DeletePullRequestComment: 'destroy',
+  SubmitPullRequestReview: 'write',
+  MergePullRequest: 'merge',
+  EnablePullRequestAutoMerge: 'merge',
+}
+const TRACKER_TOOL = new RegExp(`^mcp__.+__(${Object.keys(TOOL_KINDS).join('|')})$`)
 // The Atlassian connector's generic write tools, which run any operation by name.
 const EXECUTE_TOOL = /^mcp__.+__(executeWrite|executeDestructive)$/
-// GitHub and GitLab tools that open a pull request or merge request.
-const OPEN_TOOL = /^mcp__.+__(create_pull_request|create_merge_request)$/
 // GitHub and GitLab tools that write commits to a remote branch without git.
 const PUSH_TOOL = /^mcp__.+__(push_files|create_or_update_file|delete_file)$/
 // Commands that write a commit on the current branch.
 const COMMITTING = new Set(['commit', 'merge', 'cherry-pick', 'revert', 'am'])
 const BRANCH_FLAGS = new Set(['-c', '-C', '-b', '-B', '--create', '--force-create'])
-// A yes to one open, as a picker answer or a typed instruction: "Open the PR", "ok, create a draft MR", or "Push and open the PR".
-const OPEN_YES =
-  /^(?:(?:ok|okay|yes|yep|sure|go ahead|please)[,.!]?\s+)*(?:(?:commit|stage|push)\b.*?\band\s+)?(?:open|create)\s+(?:\w+\s+){0,2}(?:pr|mr|pull request|merge request)\b/i
-// Words before "open" or "create" that make a message a no.
-const NOT_OPEN = /\b(?:don't|do not|never|no|not|wait)\b[^.?!]{0,20}\b(?:open|create)\b/i
-// A yes to one comment or edit: a picker answer whose verb names the change, such as `Move it` for a new status.
-const CHANGE_YES = /^(?:post|update|move|close|reopen) it\b/i
+// A yes to one merge, as a picker answer or a typed instruction: "Merge it", "ok, merge the PR", or "Push and merge #12".
+const MERGE_YES =
+  /^(?:(?:ok|okay|yes|yep|sure|go ahead|please)[,.!]?\s+)*(?:(?:commit|stage|push|open|approve|squash)\b.*?\band\s+)?merge\s+(?:it\b|(?:(?:the|this|that|my)\s+)?(?:pr|mr|pull request|merge request)\b|[#!]\d+\b)/i
+// Words before "merge" that make a message a no.
+const NOT_MERGE = /\b(?:don't|do not|never|no|not|wait)\b[^.?!]{0,20}\bmerge\b/i
+// A yes to one comment or edit: a picker answer whose verb names the change, such as `Move it` for a new status, or a `gate` answer such as `Comment only` or `Request changes`.
+const CHANGE_YES = /^(?:(?:post|update|move|close|reopen) it\b|(?:comment(?: only)?|request changes|approve|close)(?: \(|$))/i
 
 const CREATE_HELD = 'agents: issue create held. Show the draft and ask with the `ask` skill first. Each `Create it` answer opens one create.'
 const WRITE_HELD =
-  'agents: issue change held. Ask with the `ask` skill first, with a yes whose verb names the change: `Post it` for a comment, `Update it` for fields, `Move it` for a status or sprint, `Close it`, or `Reopen it`. Each such answer opens one comment or edit.'
-const DESTROY_HELD = 'agents: issue deletes and transfers are always held. Ask the person to do it themselves.'
-const OPEN_HELD =
-  'agents: PR or MR open held. Ask with the `ask` skill and name the branch first. Each answer that starts with "Open", or the person typing "open the PR", opens one in this turn.'
-const LOOP_HELD = 'agents: issue writes and PR or MR opens inside a loop or xargs are held. Run one per command.'
+  'agents: issue change or comment held. Ask with the `ask` skill first, with a yes whose verb names the change: `Post it` for a comment or review, `Update it` for fields, `Move it` for a status or sprint, `Close it`, or `Reopen it`. Each such answer opens one comment or edit.'
+const DESTROY_HELD = 'agents: issue and comment deletes and issue transfers are always held. Ask the person to do it themselves.'
+const MERGE_HELD =
+  'agents: PR or MR merge held. Ask with the `ask` skill and name the request first. Each answer that starts with "Merge it" or "Merge the PR", or the person typing it, merges one in this turn.'
+const LOOP_HELD = 'agents: issue writes, comments, and merges inside a loop, xargs, or a bulk call are held. Run one per command.'
 const OPERATION_HELD = 'agents: an Atlassian write without an operation name is held.'
 const PUSH_MAIN_HELD = 'agents: pushes to the default branch, main, or master are blocked. Push a feature branch.'
 
 // The yeses and the writes they allowed in this turn. A reload sets them to zero, so it can only hold more writes, never fewer.
-const NO_YESES = { createYeses: 0, creates: 0, changeYeses: 0, changes: 0, openYeses: 0, opens: 0 }
+const NO_YESES = { createYeses: 0, creates: 0, changeYeses: 0, changes: 0, mergeYeses: 0, merges: 0 }
 const turn = { ...NO_YESES }
 
 function isProtectedBranch({ branch, base }: { branch: string; base: string }): boolean {
@@ -59,12 +96,12 @@ function isPerson(e: PromptSubmitInput): boolean {
   return e.isMeta !== true && (e.origin.kind === 'composer' || e.origin.kind === 'bridge')
 }
 
-// shortcut: a regex reading of a typed instruction. A question or "don't open the PR" is no yes. The picker is the main road.
-function isOpenYes(text: string): boolean {
+// shortcut: a regex reading of a typed instruction. A question or "don't merge the PR" is no yes. The picker is the main road.
+function isMergeYes(text: string): boolean {
   const plain = text.replace(/[‘’]/g, "'").trim()
   const first = plain.split(/(?<=[.!?])\s/)[0] ?? ''
 
-  return OPEN_YES.test(first) && !first.endsWith('?') && !NOT_OPEN.test(plain)
+  return MERGE_YES.test(first) && !first.endsWith('?') && !NOT_MERGE.test(plain)
 }
 
 function pickerResultOf(ran: unknown): PickerResult | undefined {
@@ -88,7 +125,7 @@ function count({ writes, kind }: { writes: Array<TrackerWrite>; kind: TrackerWri
   return writes.filter(write => write === kind).length
 }
 
-// Why a line's writes are held: each `Open` answer opens one PR or MR, each `Create it` one issue, and each answer such as `Post it` or `Move it` one comment or edit.
+// Why a line's writes are held: each `Merge it` answer merges one PR or MR, each `Create it` opens one issue, and each answer such as `Post it` or `Move it` allows one comment or edit.
 function heldWrites({ writes, isLooped }: TrackerWrites): string | undefined {
   if (writes.includes('destroy')) {
     return DESTROY_HELD
@@ -96,8 +133,8 @@ function heldWrites({ writes, isLooped }: TrackerWrites): string | undefined {
   if (isLooped) {
     return LOOP_HELD
   }
-  if (turn.opens + count({ writes, kind: 'open' }) > turn.openYeses) {
-    return OPEN_HELD
+  if (turn.merges + count({ writes, kind: 'merge' }) > turn.mergeYeses) {
+    return MERGE_HELD
   }
   if (turn.creates + count({ writes, kind: 'create' }) > turn.createYeses) {
     return CREATE_HELD
@@ -108,7 +145,7 @@ function heldWrites({ writes, isLooped }: TrackerWrites): string | undefined {
 
 // Denies a held write, and says so in a toast.
 function hold($: EngineInterface, held: string) {
-  $.ui.toast(held === OPEN_HELD ? 'PR or MR open blocked. Say yes first.' : 'Issue write blocked. Confirm the draft first.')
+  $.ui.toast(held === MERGE_HELD ? 'PR or MR merge blocked. Say yes first.' : 'Issue write or comment blocked. Confirm the draft first.')
 
   return { deny: held }
 }
@@ -117,7 +154,7 @@ async function afterWrites($: EngineInterface, writes: Array<TrackerWrite>) {
   const creates = count({ writes, kind: 'create' })
   turn.creates += creates
   turn.changes += count({ writes, kind: 'write' })
-  turn.opens += count({ writes, kind: 'open' })
+  turn.merges += count({ writes, kind: 'merge' })
 
   if (creates > 0) {
     // The draft was created, so the pane has nothing left to show.
@@ -126,18 +163,19 @@ async function afterWrites($: EngineInterface, writes: Array<TrackerWrite>) {
   }
 }
 
-function mcpWrite({ tool, operation, method }: McpWrite): TrackerWrite {
-  if (OPEN_TOOL.test(tool)) {
-    return 'open'
-  }
-  if (/__executeDestructive$/.test(tool) || /^(?:delete|transfer)/i.test(operation)) {
+// What an Atlassian operation writes, such as `createJiraIssue` through `executeWrite`.
+function operationKind({ tool, operation }: { tool: string; operation: string }): TrackerWrite {
+  if (tool.endsWith('__executeDestructive') || /^(?:delete|transfer)/i.test(operation)) {
     return 'destroy'
   }
 
-  const isCreate =
-    /^(?:create|clone)/i.test(operation) || /__(createJiraIssue|create_issue)$/.test(tool) || (tool.endsWith('__issue_write') && method === 'create')
+  return /^(?:create|clone)/i.test(operation) ? 'create' : 'write'
+}
 
-  return isCreate ? 'create' : 'write'
+function toolKind({ tool, input }: { tool: string; input: ToolInput }): TrackerWrite | undefined {
+  const kind = TOOL_KINDS[tool.split('__').at(-1) ?? '']
+
+  return typeof kind === 'function' ? kind(input) : kind
 }
 
 async function run($: EngineInterface, argv: Array<string>, cwd: string) {
@@ -227,7 +265,7 @@ async function gitDenial($: EngineInterface, { calls, cwd, home }: GitCheck): Pr
   return undefined
 }
 
-function toDraft(input: Record<string, unknown>): Draft {
+function toDraft(input: ToolInput): Draft {
   const fields = typeof input.fields === 'object' && input.fields !== null ? (input.fields as Record<string, unknown>) : {}
 
   return {
@@ -271,7 +309,7 @@ export const register: Register = on => {
   on('prompt.submit', ($, e, next) => {
     if (isPerson(e)) {
       resetTurn()
-      turn.openYeses = isOpenYes(e.text) ? 1 : 0
+      turn.mergeYeses = isMergeYes(e.text) ? 1 : 0
     }
 
     return next(e)
@@ -292,7 +330,7 @@ export const register: Register = on => {
     // Only the issue skill's own answers count, not "Create the branch".
     turn.createYeses += answers.filter(label => /^create it\b/i.test(label)).length
     turn.changeYeses += answers.filter(label => CHANGE_YES.test(label)).length
-    turn.openYeses += answers.filter(label => OPEN_YES.test(label)).length
+    turn.mergeYeses += answers.filter(label => MERGE_YES.test(label)).length
 
     return ran
   }).catch(($, e, next) => next(e))
@@ -324,13 +362,13 @@ export const register: Register = on => {
     }
 
     // A failed guard holds only the commands it guards.
-    return /\b(push|commit|merge|cherry-pick|revert|issue|pr|mr|pulls|merge_requests)\b/.test(e.command)
+    return /\b(push|commit|merge|cherry-pick|revert|issue|pr|mr|pulls|merge_requests|graphql)\b/.test(e.command)
       ? { deny: 'agents: the guard failed, so the command is held.' }
       : next(e)
   })
 
-  on('tool.call', { tool: [TRACKER_TOOL, EXECUTE_TOOL, OPEN_TOOL] }, async ($, e, next) => {
-    const input = e as unknown as Record<string, unknown>
+  on('tool.call', { tool: [TRACKER_TOOL, EXECUTE_TOOL] }, async ($, e, next) => {
+    const input = e as unknown as ToolInput
     const isExecute = EXECUTE_TOOL.test(e.tool)
     const operation = String(input.name ?? '')
     if (isExecute && operation === '') {
@@ -340,8 +378,12 @@ export const register: Register = on => {
       return next(e)
     }
 
-    const write = mcpWrite({ tool: e.tool, operation, method: input.method })
-    const held = heldWrites({ writes: [write], isLooped: false })
+    const write = isExecute ? operationKind({ tool: e.tool, operation }) : toolKind({ tool: e.tool, input })
+    if (write === undefined) {
+      return next(e)
+    }
+
+    const held = heldWrites({ writes: [write], isLooped: e.tool.endsWith('__BulkUpdateIssue') })
     if (held) {
       return hold($, held)
     }
@@ -363,7 +405,7 @@ export const register: Register = on => {
   }).catch(($, e, next) => (next.called ? next(e) : { deny: 'agents: the guard failed, so the push is held.' }))
 
   on('tool.call', { tool: DRAFT_TOOL }, async ($, e) => {
-    const draft = toDraft(e as unknown as Record<string, unknown>)
+    const draft = toDraft(e as unknown as ToolInput)
     await update($, guards, g => ({ ...g, draft }))
     const opened = await $.ui.open({ id: PANE, title: 'Draft' }).catch(() => undefined)
 

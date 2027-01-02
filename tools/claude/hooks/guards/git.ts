@@ -5,11 +5,11 @@
 export type GitCall = { sub: string; args: Array<string>; dir?: string }
 
 /**
- * A write found in a shell line: a new issue, a change to one (a comment, edit, or close), a
- * delete or transfer, which the guard always holds, or the open of a pull request or merge
- * request.
+ * A write found in a shell line: a new issue, a change to one (an edit or close) or a comment or
+ * review on an issue, pull request, or merge request, a delete or transfer, which the guard always
+ * holds, or the merge of a pull request or merge request.
  */
-export type TrackerWrite = 'create' | 'write' | 'destroy' | 'open'
+export type TrackerWrite = 'create' | 'write' | 'destroy' | 'merge'
 
 /**
  * The writes in a shell line, and whether a loop or `xargs` could run them more than once.
@@ -39,15 +39,28 @@ const ISSUE_KINDS = {
   delete: 'destroy',
   transfer: 'destroy',
 } as const satisfies Record<string, TrackerWrite>
-const ISSUE_WRITES = new Set(['comment', 'note', 'edit', 'update', 'close', 'reopen', 'lock', 'unlock', 'pin', 'unpin', 'move', 'assign', 'transition', 'link'])
-// The `gh pr` and `glab mr` subcommands that open a request.
-const REQUEST_OPENS = new Set(['create', 'new'])
-// The collection a new pull request or merge request is posted to. A deeper path, such as a review, opens nothing.
-const REQUESTS_PATH = /\/(?:pulls|merge_requests)\/?(?:\s|$)/
-// GitLab's push option that opens a merge request from a `git push`.
-const PUSH_OPENS = /^(?:-o|--push-option=)?merge_request\.create$/
+const ISSUE_WRITES = new Set(['edit', 'update', 'close', 'reopen', 'lock', 'unlock', 'pin', 'unpin', 'move', 'assign', 'transition', 'link', 'start'])
+// The subcommands that comment, which `glab`, `acli`, `jira`, and `linear` split into `add`, `list`, and more.
+const COMMENT_SUBS = new Set(['comment', 'note'])
+// What follows `comment` or `note` in a call that posts nothing.
+const COMMENT_READS = new Set(['list', 'resolve', 'reopen'])
+// The `gh pr` and `glab mr` subcommands that merge a request.
+const REQUEST_MERGES = new Set(['merge', 'accept'])
+// The comments or reviews on a pull request or merge request. Resolving a thread posts nothing.
+const REQUEST_COMMENT_PATH = /\/(?:pulls|merge_requests)\/(?:\S+\/)?(?:comments|reviews|notes|discussions)\b(?!\S*\/resolve\b)/
+const REQUEST_MERGE_PATH = /\/(?:pulls|merge_requests)\/\S+\/(?:merge|auto_merge)\b/
+// GitLab's push options that merge a request once its pipeline passes.
+const PUSH_MERGES = /^(?:-o|--push-option=)?merge_request\.(?:auto_merge|merge_when_pipeline_succeeds)\b/
 // What makes a `curl`, `wget`, or `http` call a write.
-const HTTP_WRITE = /\b(POST|PUT)\b|\s(?:-d|--data\S*|--post-\S+|--json|-F|--form)(?:\s|=)/
+const HTTP_WRITE = /(?:\b|-X)(?:POST|PUT|PATCH)\b|\s(?:-d|--data\S*|--post-\S+|--json|-F|--form)(?:\s|=)/
+// The GraphQL mutations of GitHub, GitLab, and Linear that write. The first match names the call.
+const MUTATIONS: Array<[TrackerWrite, RegExp]> = [
+  ['destroy', /\b(?:deleteIssue|deleteIssueComment|transferIssue|issueDelete|commentDelete)\b/],
+  ['merge', /\b(?:mergePullRequest|enablePullRequestAutoMerge|enqueuePullRequest|mergeRequestAccept)\b/],
+  ['create', /\b(?:createIssue|issueCreate|issueBatchCreate)\b/],
+  ['write', /\b(?:addComment|updateIssue|updateIssueComment|closeIssue|reopenIssue|addPullRequestReview\w*|submitPullRequestReview|createNote)\b/],
+  ['write', /\b(?:issueUpdate|issueBatchUpdate|issueArchive|issueUnarchive|issueAddLabel|issueRemoveLabel|commentCreate|commentUpdate)\b/],
+]
 
 function unquote(word: string): string {
   return word.replace(/^(['"])(.*)\1$/, '$2')
@@ -172,14 +185,26 @@ export function pushTargets({ args, current }: PushTargetsOptions): Array<string
   })
 }
 
-function subcommandAfter({ words, at }: { words: Array<string>; at: number }): string {
+// The subcommand and the words after it, past flags such as `-R owner/repo`.
+function subcommandsAfter({ words, at }: { words: Array<string>; at: number }): Array<string> {
   const rest = words.slice(at)
   const index = rest.findIndex((word, position) => !word.startsWith('-') && !['-R', '--repo'].includes(rest[position - 1] ?? ''))
 
-  return rest[index] ?? ''
+  return index === -1 ? [] : rest.slice(index)
 }
 
-function issueKind(sub: string): TrackerWrite | undefined {
+function commentKind(next: string): TrackerWrite | undefined {
+  if (COMMENT_READS.has(next)) {
+    return undefined
+  }
+
+  return next === 'delete' ? 'destroy' : 'write'
+}
+
+function issueKind([sub = '', next = '']: Array<string>): TrackerWrite | undefined {
+  if (COMMENT_SUBS.has(sub)) {
+    return commentKind(next)
+  }
   if (Object.hasOwn(ISSUE_KINDS, sub)) {
     return ISSUE_KINDS[sub as keyof typeof ISSUE_KINDS]
   }
@@ -187,88 +212,115 @@ function issueKind(sub: string): TrackerWrite | undefined {
   return ISSUE_WRITES.has(sub) ? 'write' : undefined
 }
 
+// A `gh pr` or `glab mr` call. Opening or editing a request needs no yes, and neither does a close without a comment.
+function requestKind([sub = '', ...rest]: Array<string>): TrackerWrite | undefined {
+  if (REQUEST_MERGES.has(sub)) {
+    return rest.includes('--disable-auto') ? undefined : 'merge'
+  }
+  if (COMMENT_SUBS.has(sub)) {
+    return commentKind(rest[0] ?? '')
+  }
+
+  const hasComment = (sub === 'close' || sub === 'reopen') && rest.some(word => /^(?:-c|--comment)(?:=|$)/.test(word))
+
+  return sub === 'review' || hasComment ? 'write' : undefined
+}
+
+// A REST write to a pull request or merge request: its merge, or a comment or review on it.
+function requestPathKind({ text, isDelete }: { text: string; isDelete: boolean }): TrackerWrite | undefined {
+  if (REQUEST_MERGE_PATH.test(text)) {
+    return isDelete ? undefined : 'merge'
+  }
+  if (!REQUEST_COMMENT_PATH.test(text)) {
+    return undefined
+  }
+
+  return isDelete ? 'destroy' : 'write'
+}
+
+function graphqlKind(text: string): TrackerWrite | undefined {
+  return MUTATIONS.find(([, mutation]) => mutation.test(text))?.[0]
+}
+
 function apiKind(words: Array<string>): TrackerWrite | undefined {
   const text = words.join(' ')
-  const method = /(?:-X|--method)\s+(\w+)/.exec(text)?.[1]?.toUpperCase()
+  const method = /(?:^|\s)(?:-X[\s=]*|--method[\s=]+)(\w+)/.exec(text)?.[1]?.toUpperCase()
   const hasFields = /(?:^|\s)(?:-f|-F|--field|--raw-field|--input)(?:\s|=)/.test(text)
   const isWrite = method === undefined ? hasFields : method !== 'GET'
   if (!isWrite) {
     return undefined
   }
   if (/\bgraphql\b/.test(text)) {
-    if (/\bcreatePullRequest\b|\bmergeRequestCreate\b/.test(text)) {
-      return 'open'
-    }
-    if (/\bdeleteIssue\b|\btransferIssue\b/.test(text)) {
-      return 'destroy'
-    }
-    if (/\bcreateIssue\b/.test(text)) {
-      return 'create'
-    }
+    return graphqlKind(text)
+  }
 
-    return /\b(?:addComment|updateIssue|closeIssue|reopenIssue)\b/.test(text) ? 'write' : undefined
+  const isDelete = method === 'DELETE'
+  const request = requestPathKind({ text, isDelete })
+  if (request !== undefined || !/\/issues\b/.test(text)) {
+    return request
   }
-  if (REQUESTS_PATH.test(text)) {
-    return 'open'
-  }
-  if (!/\/issues\b/.test(text)) {
-    return undefined
-  }
-  if (method === 'DELETE') {
+  if (isDelete) {
     return 'destroy'
   }
 
   return /\/issues\/?(?:\s|$)/.test(text) ? 'create' : 'write'
 }
 
+function httpKind(words: Array<string>): TrackerWrite | undefined {
+  const text = words.join(' ')
+  const isDelete = /(?:\b|-X)DELETE\b/.test(text)
+  if (!isDelete && !HTTP_WRITE.test(text)) {
+    return undefined
+  }
+  if (/\bapi\.(?:github\.com|linear\.app)\/graphql\b/.test(text)) {
+    return graphqlKind(text)
+  }
+  if (!/\/rest\/api\/(?:2|3|latest)\/issue/.test(text)) {
+    return requestPathKind({ text, isDelete })
+  }
+
+  // shortcut: any other write to Jira's issue API counts as a create, so a comment through curl takes a yes of its own.
+  return isDelete ? 'destroy' : 'create'
+}
+
 function commandKind(words: Array<string>): TrackerWrite | undefined {
   const [tool, area] = words
-  if ((tool === 'gh' || tool === 'glab') && area === 'issue') {
-    return issueKind(subcommandAfter({ words, at: 2 }))
+  const isHost = tool === 'gh' || tool === 'glab'
+  if (isHost && area === 'issue') {
+    return issueKind(subcommandsAfter({ words, at: 2 }))
   }
   if ((tool === 'gh' && area === 'pr') || (tool === 'glab' && area === 'mr')) {
-    return REQUEST_OPENS.has(subcommandAfter({ words, at: 2 })) ? 'open' : undefined
+    return requestKind(subcommandsAfter({ words, at: 2 }))
   }
-  if ((tool === 'gh' || tool === 'glab') && area === 'api') {
+  if (isHost && area === 'api') {
     return apiKind(words)
   }
   if (gitCall(words)?.sub === 'push') {
-    return words.some(word => PUSH_OPENS.test(word)) ? 'open' : undefined
+    return words.some(word => PUSH_MERGES.test(word)) ? 'merge' : undefined
   }
   if (tool === 'acli' && area === 'jira' && words[2] === 'workitem') {
-    return issueKind(words[3] ?? '')
+    return issueKind(words.slice(3))
   }
-  if (tool === 'jira' && (area === 'issue' || area === 'epic')) {
-    return issueKind(words[2] ?? '')
+  if ((tool === 'jira' && (area === 'issue' || area === 'epic')) || (tool === 'linear' && area === 'issue')) {
+    return issueKind(words.slice(2))
   }
-  if (tool === 'curl' || tool === 'wget' || tool === 'http') {
-    const text = words.join(' ')
-    if (REQUESTS_PATH.test(text)) {
-      return HTTP_WRITE.test(text) ? 'open' : undefined
-    }
-    if (!/\/rest\/api\/(?:2|3|latest)\/issue/.test(text)) {
-      return undefined
-    }
-    if (/\bDELETE\b/.test(text)) {
-      return 'destroy'
-    }
-
-    // shortcut: any other write to Jira's issue API counts as a create, so a comment through curl takes a yes of its own.
-    return HTTP_WRITE.test(text) ? 'create' : undefined
+  if (tool === 'linear' && area === 'api') {
+    return graphqlKind(words.join(' '))
   }
 
-  return undefined
+  return tool === 'curl' || tool === 'wget' || tool === 'http' ? httpKind(words) : undefined
 }
 
 /**
- * Every GitHub, GitLab, or Jira issue write in a shell line, and every pull request or merge
- * request it opens, read per command by its first word: `gh` and `glab` issue, pr, mr, and api
- * calls, `acli`, `jira`, writes to a REST API, and a `git push` with GitLab's
- * `merge_request.create` option. A commit message that names `gh issue create` is not a write.
+ * Every GitHub, GitLab, Jira, or Linear issue write in a shell line, and every comment, review, or
+ * merge on a pull request or merge request, read per command by its first word: `gh` and `glab`
+ * issue, pr, mr, and api calls, `acli`, `jira`, `linear`, writes to a REST or GraphQL API, and a
+ * `git push` with GitLab's `merge_request.auto_merge` option. Opening a request is no such write,
+ * and neither is a commit message that names `gh issue create`.
  *
  * @example
  * trackerWrites('gh issue create -t a && gh issue create -t b') // { writes: ['create', 'create'], isLooped: false }
- * trackerWrites('git push -u origin HEAD && gh pr create --fill') // { writes: ['open'], isLooped: false }
+ * trackerWrites('gh pr create --fill && gh pr merge --auto') // { writes: ['merge'], isLooped: false }
  * trackerWrites('git commit -m "hold gh issue create"') // { writes: [], isLooped: false }
  */
 export function trackerWrites(line: string): TrackerWrites {
