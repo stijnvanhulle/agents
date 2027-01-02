@@ -23,7 +23,7 @@ only for the current checkout.
   `conventions` skill loads the file-scoped ones
 - `gate` subagent
 - `house` output style
-- Guards on issue writes, PR and MR merges, and the default branch, with a Draft pane for issue
+- Guards on PR and MR merges, the default branch, and issue writes, with a Draft pane for issue
   drafts
 
 ## Guards
@@ -36,34 +36,25 @@ issue, so you read the whole draft while the picker is open.
 
 The guards deny the tool call and say why. A yes lasts until the turn ends.
 
-| Action | Needs your yes |
-| --- | --- |
-| Push to a feature branch | No |
-| Open, edit, comment on, or review a PR or MR | No |
-| Create, edit, move, close, or comment on a GitHub, GitLab, Jira, or Linear issue | Yes |
-| Merge a PR or MR, or turn on auto-merge | Yes |
-| Delete or transfer an issue | Always held |
+The merge guard holds the merge of a pull request or merge request until you say yes. It reads
+`gh pr merge`, `glab mr merge`, a merge through `gh api`, `glab api`, or `curl`, and the GitHub,
+GitLab, and Linear tools that merge one. Each picker answer that starts with `Merge it` or
+`Merge the PR` allows one merge. So does a message from you that starts the same way.
 
-The merge guard reads `gh pr merge`, `glab mr merge`, a merge through `gh api`, `glab api`, or
-`curl`, a `git push` with GitLab's `merge_request.auto_merge` option, and the GitHub, GitLab, and
-Linear tools that merge. Each picker answer that starts with `Merge it` or `Merge the PR` allows
-one merge. So does a message from you that starts with "merge it" or "merge the PR".
+A push to a feature branch needs no yes, and neither does opening, commenting on, or reviewing a
+request.
 
 The main guard blocks a commit, merge, cherry-pick, revert, or `git am` on the default branch,
 and a push to the default branch, `main`, or `master`, through `git push` or the GitHub and
 GitLab tools that write files to a branch. It also holds a commit or push when it cannot read the
 branch.
 
-The tracker guard holds issue writes through `gh`, `glab`, `acli jira`, `jira`, `linear`, the Jira
-and Linear APIs, and the GitHub, GitLab, Jira, and Linear tools. Each picker answer that starts
-with `Create it` allows one create. One comment or edit takes an answer whose verb names the
-change: `Post it` for a comment, `Update it` for fields, `Move it` for a status or sprint,
-`Close it`, or `Reopen it`. Deletes, transfers, bulk updates, and writes inside a loop or `xargs`
-stay held.
-
-GitHub numbers issues and PRs together. For a comment through `gh api .../issues/12/comments` or
-the `add_issue_comment` tool, the guard asks `gh` whether 12 is a PR. When the lookup fails, it
-holds the comment.
+The tracker guard holds `gh issue`, `glab issue`, issue writes through `gh api` and `glab api`,
+`acli jira`, `jira issue`, `linear issue`, Jira REST writes, and the Jira and Linear write tools.
+A comment on a GitHub number runs when `gh` says it is a PR. Each picker answer that
+starts with `Create it` allows one create. One comment or edit takes an answer whose verb names
+the change: `Post it` for a comment, `Update it` for fields, `Move it` for a status or sprint,
+`Close it`, or `Reopen it`. Deletes, transfers, and writes inside a loop or `xargs` stay held.
 
 Run its tests with `claude plugin test tools/claude`.
 
