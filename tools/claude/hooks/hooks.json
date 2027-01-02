@@ -1,5 +1,5 @@
 {
-  "description": "Loads the always-on convention rules at session start (uses cat, so Windows needs Git Bash), and loads the guards on issue writes, comments, merges, and the default branch.",
+  "description": "Loads the always-on convention rules at session start (uses cat, so Windows needs Git Bash), and loads the guards on issue writes, PR and MR merges, and the default branch.",
   "hooks": {
     "SessionStart": [
       {
