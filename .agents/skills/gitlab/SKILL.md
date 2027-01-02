@@ -44,6 +44,10 @@ triage, or comment through the `issue` skill.
 | Comment | `glab mr note create 12 --message "<text>"` for the body, and `glab mr note create 12 --file <path> --line <n> --message "<text>"` per inline finding |
 | Approve | `glab mr approve 12`, and `glab mr revoke 12` to take it back |
 | Close | `glab mr close 12`, after a note with the reason |
+| Merge | `glab mr merge 12` |
+
+Opening a merge request needs no question. A note or a merge waits for its own yes through the
+`ask` skill: `Post it` for a note, `Merge it` for a merge.
 
 `glab` has no request-changes review: post the note and leave approval off.
 
