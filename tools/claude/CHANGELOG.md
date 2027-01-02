@@ -1,5 +1,15 @@
 # @stijnvanhulle/claude-plugin
 
+## 2.22.0
+
+### Minor Changes
+
+- [#106](https://github.com/stijnvanhulle/agents/pull/106) [`def851d`](https://github.com/stijnvanhulle/agents/commit/def851d3b6e979e5d85bfe98d61a605412b366ef) Thanks [@stijnvanhulle](https://github.com/stijnvanhulle)! - Opening a PR or MR needs no yes, and merging one now does.
+  
+  - Say yes to a merge with a picker answer such as `Merge it`, or by typing "merge the PR". Each yes merges one.
+  - Confirm Linear issue writes the same way as GitHub, GitLab, and Jira ones.
+  - Comment on and review a PR or MR without a question. Issue comments still ask.
+
 ## 2.21.1
 
 ### Patch Changes
