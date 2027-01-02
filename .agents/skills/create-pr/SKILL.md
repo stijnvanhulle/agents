@@ -109,10 +109,6 @@ green CI means a required review is missing. Say so, since a review is not yours
 to each review comment with what changed and how to verify it, and propose before making a large
 requested change.
 
-Never merge on your own. When the user wants it merged, ask through the `ask` skill with
-`Merge it`, and merge with the host skill. Skip the question only when the user's own message in
-this turn says to merge it.
-
 ## Output
 
 After opening the request: its URL, then one bullet per skipped confirmation or unticked checklist
